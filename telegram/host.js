@@ -48,11 +48,12 @@
    app.ready()
    controls()
  }
- function start(){
+ async function start(){
    if(started)return
    started=true;clearTimeout(timeout)
+   await window.valleySync.init(app,embedded)
    const game=document.createElement('script')
-   game.src='game.js'
+   game.src='game.js?v=cloud1'
    document.body.appendChild(game)
  }
  function connect(){

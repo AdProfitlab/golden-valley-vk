@@ -45,3 +45,11 @@ aside{color:#ffe497}
 .scroll{flex:0 1 clamp(430px,calc((100dvh - var(--top) - var(--bottom) - 50px)*1.8),760px);height:100%;padding-bottom:0}
 header{width:min(215px,31cqw)}nav button{gap:0;padding:0}nav svg{width:min(23px,6dvh)}
 }
+.action[hidden]{display:none}
+.rank{margin-bottom:14px;padding:4cqw}
+.rank h2{margin:3px 0;font-size:5.5cqw}
+#cloud,#board{font-size:clamp(16px,4cqw,20px);line-height:1.4}
+.myPlace{background:#093974;color:#72faff;padding:12px;border-radius:15px;margin:12px 0}
+.entry{display:grid;grid-template-columns:20% 1fr auto;border-bottom:1px solid #254273;padding:11px 4px;text-align:left}
+.entry span:first-child{color:#ffdb56}
+.entry.mine,#cloud{color:#71fafa}
