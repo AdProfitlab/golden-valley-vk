@@ -86,6 +86,59 @@ async function board(){
  }catch(e){target.textContent=e.message==='401'?t('Заново открой игру из Telegram для подтверждения входа.','Reopen from Telegram to sign in.'):t('Рейтинг временно недоступен.','Leaderboard temporarily unavailable.')}
 }
 
+const perks=window.valleyRewards
+const button=(id,label)=>'<button class="action" data-action="'+id+'">'+label+'</button>'
+const clock=sec=>[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(n=>String(n).padStart(2,'0')).join(':')
+const baseLink='https://t.me/GromShiftGamesBot?startapp'
+function ticks(){
+ const timer=root.querySelector('#timer'),wait=root.querySelector('#wait')
+ if(timer){
+  timer.hidden=!perks.remaining()
+  timer.textContent=t('Производство ×2 · ','Production ×2 · ')+clock(perks.remaining())
+ }
+ if(wait)wait.textContent=t('Следующий бонус через ','Next bonus in ')+clock(Math.max(0,Math.ceil((perks.reset-Date.now())/1000)))
+}
+function rewardUI(){
+ const box=root.querySelector('#gifts'),pill=root.querySelector('#giftBtn'),d=perks.info
+ if(pill){
+  pill.hidden=!perks.enabled
+  pill.dataset.tab=d?.pending?2:3
+  pill.textContent=d?.pending?t('🎁 От друзей','🎁 Friends'):d?.claimed?t('✓ Бонус','✓ Claimed'):t('🎁 Бонус дня','🎁 Daily gift')
+ }
+ if(!box)return
+ const bonus=t('Ускорение ×2 действует сразу. Время идёт и вне игры.','2× production starts immediately and runs even while away.')
+ if(!perks.enabled){
+  box.innerHTML='<p>'+t('Открой игру в Telegram, чтобы получать бонусы.','Open in Telegram to earn rewards.')+'</p><a class="tgOpen" href="'+baseLink+'" target="_blank" rel="noopener">Telegram</a>'
+ }else if(perks.error){
+  box.innerHTML='<p>'+ (perks.error==='401'?t('Открой игру заново из Telegram.','Reopen from Telegram.'):t('Нет связи с сервером.','Cannot reach the server.'))+'</p>'+button('status',t('Обновить','Refresh'))
+ }else if(!d)box.textContent=t('Проверяем бонусы…','Checking rewards…')
+ else if(tab===2){
+  box.innerHTML=`<p>${t('Пригласи нового игрока. Когда он наберёт 3 очка в рейтинге, вы оба получите по 5 минут производства ×2.','Invite a new player. When they reach 3 points, you both get 5 minutes of 2× production.')}</p>
+  <div class="pair"><div>${d.joined}<small>${t('Пришли','Joined')}</small></div><div>${d.qualified}<small>${t('Набрали 3 очка','Reached 3 points')}</small></div></div>
+  ${d.invited?'<p class="mine">'+t('Твой прогресс по приглашению','Your referral progress')+' · '+Math.min(3,d.best)+'/3</p>':''}
+  ${d.pending?button('friends',t('Забрать ×2 на ','Claim 2× for ')+5*d.pending+t(' мин',' min'))+'<p class="note">'+bonus+'</p>':''}
+  ${button('share',t('Пригласить друга','Invite a friend'))}
+  <button class="link" data-action="copy">${t('Скопировать ссылку','Copy link')}</button><div id="copy"></div>`
+ }else{
+  const cells=Array.from({length:7},(_,i)=>{
+   const day=i+1,done=day<d.slot||day===d.slot&&d.claimed
+   return '<div class="'+(done?'got':day===d.slot?'today':'')+'">'+(done?'✓':day)+'<small>+'+day+'</small></div>'
+  }).join('')
+  box.innerHTML=`<p>${t('Заходи каждый день и забирай от 1 до 7 минут ускорения производства ×2.','Claim 1 to 7 minutes of 2× production each day.')}</p>
+  <div class="week">${cells}</div>
+  ${d.claimed?'<p class="mine">'+t('✓ Бонус дня получен','✓ Claimed today')+'</p><div id="wait"></div>':button('daily',t('Забрать ×2 на ','Claim 2× for ')+d.slot+t(' мин',' min'))}
+  <p class="note">${bonus} ${t('После пропуска или седьмого дня серия начинается заново.','After a missed day or day seven, the cycle restarts.')}</p>`
+ }
+ ticks()
+}
+window.addEventListener('rewardstate',rewardUI)
+let nextCheck=0
+setInterval(()=>{
+ if(!home.open||document.hidden)return
+ ticks()
+ if(perks.reset&&Date.now()>=perks.reset&&Date.now()>nextCheck){nextCheck=Date.now()+30000;perks.rewards()}
+},1000)
+
 function render(){
  en=document.documentElement.lang.startsWith('en')
  const s=gameState(), user=window.Telegram?.WebApp?.initDataUnsafe?.user
@@ -96,7 +149,7 @@ function render(){
  const status=story?(phase===100?t('Все 100 этапов пройдены','All 100 stages complete'):t('Этап ','Stage ')+(phase+1)+t(' из 100',' of 100')):playing?t('Уровень ','Level ')+level+' · '+Number(s.cash||0)+' $':t('Начни с первой шахты','Start with your first mine')
  const action=(id,label)=>'<button class="action" data-action="'+id+'">'+label+'</button>'
  const screens=[
- `<h1>${t('Мои игры','My games')}</h1>
+ `<h1>${t('Мои игры','My games')}<button hidden id="giftBtn"></button></h1>
  <button class="hero" data-action="play"><span class="cover" style="${sprite(650,199,582,308)}"></span>
  <span class="info"><strong>${title}</strong><span class="sub">${status}</span>
  <span class="progress"><i style="width:${story?phase:xp%100}%"></i></span>
@@ -105,13 +158,15 @@ function render(){
  <div class="cards"><article><div style="${sprite(651,814,277,227)}"></div><b>${t('Империя ПВЗ','Parcel Pickup Empire')}</b></article>
  <article><div style="${sprite(956,814,275,202)}"></div><b>${t('От конфеты до ракеты','From Candy to Rocket')}</b></article></div>`,
  `<h1>${labels[1]}</h1><section class="rank"><h2>${t('Золотая долина · Топ-20','Golden Valley · Top 20')}</h2><p>${t('По одному очку за каждое строительство, улучшение или этап.','One point per build, upgrade or stage.')}</p><div id="board" aria-live="polite"></div>${action('refresh',t('Обновить','Refresh'))}</section><section><h2>${t('Уровень ','Level ')+level}</h2><p>${xp%100} / 100 XP</p>${action('awards',t('Достижения','Achievements'))}</section>`,
- `<h1>${labels[2]}</h1><section>${icon(2)}<h2>${t('Пригласи друзей','Invite friends')}</h2><p>${t('Отправь ссылку на «Золотую долину». Каждый начнёт со своей шахты.','Share Golden Valley. Everyone starts with their own mine.')}</p>${action('share',t('Поделиться игрой','Share game'))}<div id="copy"></div></section>`,
- `<h1>${labels[3]}</h1><section>${icon(3)}<h2>${t('Бонусы и костюмы','Rewards & outfits')}</h2><p>${t('Забирай бесплатные бонусы и открывай костюмы за уровни в «Золотой долине».','Claim free rewards and unlock outfits by leveling up in Golden Valley.')}</p>${action('openExtras',t('Посмотреть','View rewards'))}</section>`,
+ `<h1>${labels[2]}</h1><section class="prizes">${icon(2)}<h2>${t('Пригласи друзей','Invite friends')}</h2><div id="timer" hidden></div><div id="gifts"></div></section>`,
+ `<h1>${labels[3]}</h1><section class="prizes"><h2>${t('Бонус дня','Daily gift')}</h2><div id="timer" hidden></div><div id="gifts"></div></section><section>${icon(3)}<h2>${t('Бонусы и костюмы','Rewards & outfits')}</h2><p>${t('Забирай бесплатные бонусы и открывай костюмы за уровни в «Золотой долине».','Claim free rewards and unlock outfits by leveling up in Golden Valley.')}</p>${action('openExtras',t('Посмотреть','View rewards'))}</section>`,
  `<h1>${labels[4]}</h1><section><div class="avatar" style="${sprite(1130,22,90,90)}"></div><h2 id="name"></h2><p id="stats"></p>${action('awards',t('Достижения','Achievements'))}${action('learn',t('Как играть','How to play'))}${action('lang','Русский / English')}</section><p id="cloud" aria-live="polite"></p>${action("sync","")}`
  ]
  root.querySelector('main').innerHTML=screens[tab]
  root.querySelector('nav').innerHTML=labels.map((v,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+icon(i)+v+'</button>').join('')
  root.querySelector('.profile').ariaLabel=labels[4]
+ rewardUI()
+ if(tab===2||tab===3)perks.rewards()
  if(tab===1)board()
  if(tab===4){
   showCloud()
@@ -127,20 +182,27 @@ function render(){
  notify()
 }
 function select(i){tab=i;render()}
-async function share(){
- const link=new URL('./',location.href).href
+async function share(copyOnly){
+ if(!perks.info)return
+ const link=baseLink+'=gv_'+perks.info.code
+ const note=root.querySelector('#copy')
+ if(copyOnly){
+  try{await navigator.clipboard.writeText(link);note.textContent=t('Ссылка скопирована','Link copied')}
+  catch{note.textContent=link}
+  return
+ }
  const url='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(t('Сыграем в «Золотую долину»?','Play Golden Valley!'))
  try{
   if(window.portal.status==='telegram'&&Telegram.WebApp.isVersionAtLeast('6.1'))return Telegram.WebApp.openTelegramLink(url)
   if(navigator.share)return await navigator.share({title:'GromShift Games',url:link})
   await navigator.clipboard.writeText(link)
   root.querySelector('#copy').textContent=t('Ссылка скопирована','Link copied')
- }catch(e){if(e.name!=='AbortError'&&root.querySelector('#copy'))root.querySelector('#copy').textContent=link}
+ }catch(e){if(e.name!=='AbortError'&&note)note.textContent=link}
 }
 function init(cb){
  if(mounted)return
  mounted=true;notify=cb
- root.innerHTML='<link rel="stylesheet" href="catalog.css?v=cloud1"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="profile avatar" data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
+ root.innerHTML='<link rel="stylesheet" href="catalog.css?v=gifts1"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="profile avatar" data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
  home.append(container)
  home.classList.add('hub')
  home.setAttribute('aria-label','GromShift Games')
@@ -151,7 +213,11 @@ function init(cb){
    const id=b.dataset.action
    if(id==='sync')return valleySync.save()
    if(id==='refresh')return board()
-   if(id==='share')return share()
+   if(id==='share'||id==='copy')return share(id==='copy')
+   if(['daily','friends','status'].includes(id)){
+    b.disabled=true;b.textContent=t('Проверяем…','Checking…')
+    return perks.rewards(id)
+   }
    $(id)?.click()
  })
  new MutationObserver(()=>{if(home.open)select(0)}).observe(home,{attributes:true,attributeFilter:['open']})

@@ -77,6 +77,38 @@ async function push(){
  }catch{status('error');dirty=true}
  finally{writing=false;if(dirty&&active)schedule(state==='error'?30000:8000)}
 }
+let info=null,expires=0,reset=0,request=null,err=''
+function update(){window.dispatchEvent(new Event('rewardstate'))}
+const remaining=()=>Math.max(0,Math.ceil((expires-Date.now())/1000))
+async function rewards(action='status'){
+ if(!tg?.initData)return
+ if(request){
+  const busy=request
+  await busy
+  if(action==='status')return
+ }
+ const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),8500)
+ const old=info
+ request=(async()=>{
+  try{
+   const res=await fetch(endpoint.replace('/rank','/rewards'),{method:'POST',body:JSON.stringify({auth:tg.initData,progress:values(read()||{}),action}),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:abort.signal})
+   if(!res.ok)throw Error(String(res.status))
+   const result=await res.json()
+   if(!/^[a-f0-9]{16}$/.test(result.code)||!(result.slot>=1&&result.slot<=7))throw Error('bad data')
+   info=result;err=''
+   reset=Date.now()+result.reset*1000
+   expires=Date.now()+result.remaining*1000
+   if(action!=='status'&&old&&result.remaining>0)try{tg.HapticFeedback?.notificationOccurred('success')}catch{}
+  }catch(e){err=e.message||'error'}
+  finally{clearTimeout(timeout)}
+ })()
+ await request
+ request=null
+ update()
+}
+window.valleyRewards={rewards,remaining,get info(){return info},get error(){return err},get reset(){return reset},get enabled(){return !!tg?.initData}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)rewards()})
+
 let rankRequest
 async function rank(){
  if(!tg?.initData)return null
@@ -86,6 +118,7 @@ async function rank(){
   const r=await fetch(endpoint,{method:'POST',body:JSON.stringify({auth:tg.initData,progress}),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:abort.signal})
   if(!r.ok)throw Error(String(r.status))
   const result=await r.json()
+  if(info?.invited&&info.best<3&&score(s)>=3)rewards()
   lastPoints=Math.max(lastPoints,score(s))
   return result
  }finally{clearTimeout(timeout)}
@@ -115,7 +148,7 @@ async function init(app,embedded){
    cloud=tg.CloudStorage;await restore()
   }
  }catch{status('error')}
- finally{try{submit()}catch{}}
+ finally{try{rewards().then(()=>{if(info)lastPoints=info.best;else submit()})}catch{}}
 }
 function changed(){
  try{

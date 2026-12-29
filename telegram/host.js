@@ -53,7 +53,7 @@
    started=true;clearTimeout(timeout)
    await window.valleySync.init(app,embedded)
    const game=document.createElement('script')
-   game.src='game.js?v=cloud1'
+   game.src='game.js?v=gifts1'
    document.body.appendChild(game)
  }
  function connect(){

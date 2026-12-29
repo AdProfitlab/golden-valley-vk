@@ -53,3 +53,18 @@ header{width:min(215px,31cqw)}nav button{gap:0;padding:0}nav svg{width:min(23px,
 .entry{display:grid;grid-template-columns:20% 1fr auto;border-bottom:1px solid #254273;padding:11px 4px;text-align:left}
 .entry span:first-child{color:#ffdb56}
 .entry.mine,#cloud{color:#71fafa}
+#giftBtn{float:right;color:#ffe891;background:#19396e;border:1px solid #4572b3;border-radius:20px;font-size:clamp(13px,3.8cqw,18px);padding:.38em .8em}
+.prizes{margin-bottom:14px;padding:4cqw}
+.prizes h2{margin:10px 0;font-size:clamp(21px,6cqw,32px)}
+.prizes p,#gifts,#timer{font-size:clamp(16px,4cqw,20px)}
+#timer,.mine,.tgOpen,.link{color:#64f6ff}
+.prizes .note{font-weight:500;font-size:14px;color:#abc4e8;margin-bottom:6px}
+.week,.pair{display:grid;grid-template-columns:repeat(7,1fr);gap:1cqw}
+.pair{grid-template-columns:1fr 1fr;gap:10px;font-size:26px}
+.week>div,.pair>div{padding:10px 0;background:#0f2b58;border:1px solid #284b79;border-radius:10px;font-weight:750}
+.prizes small{display:block;font-size:14px;margin-top:6px}
+.week .today{background:linear-gradient(#ffe982,#ffb30c);color:#061839;border-color:#ffef88}
+.week .got{background:#024855;color:#64f6ff;border-color:#018898}
+.link{padding:18px 4px 2px}
+.prizes .action:disabled{opacity:.6}
+@media(orientation:landscape) and (max-height:540px){#giftBtn{padding:3px 7px;font-size:13px}.prizes{padding:12px}}
