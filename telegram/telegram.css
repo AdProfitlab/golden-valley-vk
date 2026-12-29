@@ -1,0 +1,16 @@
+:root {
+ --top:max(8px,env(safe-area-inset-top),var(--in-top,0px));
+ --bottom:max(0px,env(safe-area-inset-bottom),var(--in-bottom,0px));
+ --left:max(0px,env(safe-area-inset-left),var(--in-left,0px));
+ --right:max(0px,env(safe-area-inset-right),var(--in-right,0px));
+}
+html,body {overscroll-behavior:none}
+header {top:calc(var(--top) + 6px);left:calc(var(--left) + 12px);right:calc(var(--right) + 12px)}
+#rankBtn {top:calc(var(--top) + 54px);right:calc(var(--right) + 12px)}
+#fpsView {top:calc(var(--top) + 96px);right:calc(var(--right) + 12px)}
+#notice {top:calc(var(--top) + 103px)}
+#bonusClock {top:calc(var(--top) + 56px)}
+#tip {bottom:calc(var(--bottom) + 9px)}
+dialog[open] {box-sizing:border-box;inset:var(--top) var(--right) var(--bottom) var(--left);margin:auto;max-width:calc(100vw - var(--left) - var(--right) - 16px);max-height:calc(100dvh - var(--top) - var(--bottom) - 16px)!important;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+dialog :is(p,h1,h2,h3,button,span){touch-action:pan-y}
+@media(max-height:480px){#tip{bottom:calc(4px + var(--bottom))}}

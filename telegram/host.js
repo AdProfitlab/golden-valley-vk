@@ -1,0 +1,84 @@
+(()=>{
+ const root=document.documentElement, el=id=>document.getElementById(id)
+ const launch=new URLSearchParams(location.hash.slice(1))
+ const embedded=launch.has('tgWebAppVersion')||launch.has('tgWebAppData')
+ let app,hidden=false,started=false,loaded=false,timeout
+ const host=window.portal={lang:navigator.language.startsWith('en')?'en':'ru',status:'browser',ad:false,paused:document.hidden,sync,ready}
+ window.GromShiftRewards={adFree:true}
+ function sync(){
+   const paused=hidden||document.hidden
+   if(host.paused!==paused){host.paused=paused;host.onPause?.(paused)}
+ }
+ document.addEventListener('visibilitychange',sync)
+ function safe(){
+   for(const side of ['top','bottom','left','right']){
+     const px=(app.safeAreaInset?.[side]||0)+(app.contentSafeAreaInset?.[side]||0)
+     root.style.setProperty('--in-'+side,px+'px')
+   }
+ }
+ function back(){
+   const d=document.querySelector('dialog[open]:not(#home)')
+   if(d){
+     const action={journal:'journalBack',menu:'go',atlas:'back',rates:'done'}[d.id]
+     if(action)el(action).click()
+     else d.close()
+   }else if(!el('home').open)el('gear').click()
+ }
+ function controls(){
+   if(!app||!loaded)return
+   if(app.isVersionAtLeast('6.1')){
+     const home=el('home').open&&!document.querySelector('dialog[open]:not(#home)')
+     if(home)app.BackButton.hide()
+     else app.BackButton.show()
+   }
+   const full=el('full')
+   if(app.isVersionAtLeast('8.0')){
+     full.hidden=false;full.style.display='flex'
+     const en=root.lang==='en'
+     full.textContent=app.isFullscreen?(en?'Exit full screen':'Свернуть экран'):(en?'Full screen':'На весь экран')
+     full.onclick=()=>app.isFullscreen?app.exitFullscreen():app.requestFullscreen()
+   }else full.style.display='none'
+ }
+ function ready(){
+   loaded=true
+   if(!app)return
+   app.ready()
+   controls()
+   new MutationObserver(controls).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']})
+ }
+ function start(){
+   if(started)return
+   started=true;clearTimeout(timeout)
+   const game=document.createElement('script')
+   game.src='game.js'
+   document.body.appendChild(game)
+ }
+ function connect(){
+   const tg=window.Telegram?.WebApp
+   if(!tg)return start()
+   try{
+     app=tg;host.status='telegram'
+     const lang=tg.initDataUnsafe?.user?.language_code
+     if(lang)host.lang=lang.startsWith('en')?'en':'ru'
+     if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(back)
+     if(tg.isVersionAtLeast('7.7'))tg.disableVerticalSwipes()
+     if(tg.isVersionAtLeast('8.0')){
+       hidden=tg.isActive===false;sync()
+       tg.onEvent('deactivated',()=>{hidden=true;sync()})
+       tg.onEvent('activated',()=>{hidden=false;sync()})
+       for(const event of ['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','fullscreenFailed'])
+         tg.onEvent(event,()=>{safe();controls()})
+     }
+     tg.onEvent('viewportChanged',safe)
+     safe();tg.expand()
+     if(loaded)ready()
+   }catch(e){app=null;host.status='browser'}
+   start()
+ }
+ if(!embedded)return start()
+ const sdk=document.createElement('script')
+ sdk.src='https://telegram.org/js/telegram-web-app.js?65'
+ sdk.onload=connect;sdk.onerror=start
+ timeout=setTimeout(start,3500)
+ document.head.appendChild(sdk)
+})()

@@ -1,0 +1,92 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Золотая долина · GromShift</title>
+<style>
+*{box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;overflow:hidden;background:#94b552;color:#fff;font:900 17px system-ui;text-shadow:0 2px 2px #381f23aa}
+canvas,#world{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#world{background-position:center;background-repeat:no-repeat}
+header{position:fixed;left:14px;top:max(14px,env(safe-area-inset-top));display:flex;gap:7px;align-items:center;right:14px}
+.counter,button,#tip,dialog{border:1.6px solid #ffffff85;border-radius:20px;background:linear-gradient(#323344ec,#18192bec);box-shadow:0 3px 2px #25172e44;color:white;font:inherit}
+.counter,button{height:39px;min-width:42px;display:flex;gap:7px;align-items:center;justify-content:center;padding:0 12px;white-space:nowrap}
+button{cursor:pointer}header button{margin-left:auto;font-size:23px;padding:0}
+.bill{display:inline-block;width:24px;height:15px;transform:skewY(-15deg);border-radius:2px;background:linear-gradient(90deg,#8ae542 40%,#ffffc1 40% 62%,#8ae542 62%);border:1px solid #cef49e;box-shadow:0 4px #30a547}
+.nug{width:20px;height:18px;display:inline-block;background:linear-gradient(145deg,#fff89e 22%,#ffca13 23% 59%,#fe8e10 60%);clip-path:polygon(23% 0,80% 6%,100% 49%,78% 100%,15% 91%,0 58%)}
+#tip{position:fixed;left:50%;bottom:max(19px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:10px 17px;font-size:14px;white-space:nowrap;pointer-events:none}
+#joy{display:none;position:fixed;pointer-events:none;border:2px solid #fffc;border-radius:50%;background:#0003;height:100px;width:100px;place-items:center}
+#knob{background:#fffc;border-radius:50%;width:42px;height:42px}
+dialog{width:min(320px,92vw);padding:20px;background:#232438;text-align:center}dialog::backdrop{background:#15112988}
+dialog button{margin:10px auto 0;width:100%;font-size:15px}input{width:100%;accent-color:#8cdb49;margin:16px auto}
+#go{background:#248554}p{font-weight:500;font-size:14px}
+#tip{display:grid;grid-template-columns:1fr auto;gap:2px 10px;pointer-events:auto;height:auto;min-height:61px;width:min(352px,93vw);padding:10px 14px 13px;text-align:left;overflow:hidden;border-radius:17px;white-space:normal;background:linear-gradient(120deg,#22263bf7,#172337f5)}
+#title,#action,#sub{grid-column:1}#title{font-size:15px;color:#ffe893}#action,#sub{font-size:13px;font-weight:650}#sub:empty{display:none}#sub{color:#a5f1ee;font-size:12px}
+#tip b{grid-column:2;grid-row:1/4;align-self:center;font-size:21px;background:#ffc343;color:#432e1b;border-radius:50%;width:33px;height:33px;display:grid;place-items:center}
+#progress{position:absolute;bottom:0;left:0;background:#7de994;height:4px;transition:width .23s}#tip:active{filter:brightness(1.2)}
+@media(max-height:480px){#tip{bottom:5px;min-height:45px;width:275px;padding:5px 10px 7px}#title,#action{font-size:12px}}
+#adjust{font-size:14px;min-width:55px}#adjust+#gear{margin-left:0}#rates label{text-align:left;font-size:15px;margin-top:12px}#rates span{float:right;color:#9cef97}#rates input{margin:8px auto;touch-action:pan-y}#rates{max-height:90dvh;overflow:auto;touch-action:pan-y}#rates p{font:500 13px system-ui;color:#dedff8}@media(max-width:380px){.counter{padding:0 6px;font-size:14px}header{left:6px;right:6px;gap:4px}}#mapbtn{font-size:14px;padding:0 10px}#mapbtn+#adjust{margin-left:0}#atlas{max-height:85dvh;overflow:auto}#atlas,#atlas *{touch-action:pan-y}#atlas button{white-space:normal;min-height:42px;height:auto;padding:9px;font-size:14px}#caption{color:#ffdd86}#note{font:500 14px/1.4 system-ui;color:#bce6ec}#back{background:#337963;position:sticky;bottom:0}#atlas{scroll-padding-bottom:65px}#atlas #note{margin:6px auto}#atlas #options canvas{max-width:clamp(220px,calc(55dvh - 118px),100%);justify-self:center}#atlas #options .wide{margin:4px auto 6px}#options{padding-bottom:16px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#atlas .tiles button{margin:0;height:53px;font-size:19px;border-radius:12px}.meter{position:relative;height:26px;background:#122033;border-radius:8px}.meter i,.meter b{position:absolute;height:100%;background:#4fb97a;left:0}.meter b{width:5px;background:white}#options button:first-child{border-color:#e1be69}#atlas button:active{filter:brightness(1.3)}#menu{max-height:92dvh;overflow-y:auto;touch-action:pan-y}#menu label,#menu p{touch-action:pan-y}#graphics,#sky,#precip{display:block;width:100%;font:600 15px system-ui;margin:8px 0 12px;padding:10px 8px;border-radius:12px;color:white;background:#30324d;border:1px solid #858fa6}#fpsCheck{width:19px;height:19px;margin:0 7px;vertical-align:middle}#fpsView{position:fixed;right:16px;top:calc(max(14px,env(safe-area-inset-top)) + 46px);background:#142533de;padding:4px 9px;color:#adf798;border-radius:9px;font:700 12px system-ui;pointer-events:none}
+#rankBtn{position:fixed;right:14px;top:calc(max(14px,env(safe-area-inset-top)) + 48px);height:36px;padding:0 12px;gap:6px;font-size:14px;color:#fff5d2}
+#rankBtn svg{width:21px;height:21px;fill:#ffd267}
+#rankDot{position:absolute;right:-1px;top:-2px;width:11px;height:11px;border-radius:50%;background:#90ef91;border:2px solid #24344a}
+#fpsView{top:calc(max(14px,env(safe-area-inset-top)) + 91px)}
+#notice{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 94px);left:50%;transform:translateX(-50%);color:#fff6c9;background:#142638ed;padding:9px 14px;border:1px solid #fed78285;border-radius:15px;font:750 13px/1.35 system-ui;text-align:center;width:max-content;max-width:77vw;pointer-events:none}
+#journal{width:min(382px,94vw);padding:0 16px 14px;text-align:left;overflow:hidden;max-height:90dvh;background:linear-gradient(160deg,#273655,#172637);border-color:#a3badd;touch-action:pan-y}
+#journal[open]{display:flex;flex-direction:column}
+#journalBody,#journalBody *{touch-action:pan-y}
+#journalBody{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin}
+#journal h2{font-size:21px;margin:14px 0;color:#fff3cf}
+#journal h3{margin:17px 0 9px;color:#ffdf8a;font-size:16px}
+#journal p,#journal small{font:500 13px/1.5 system-ui;color:#d2e4f4;text-shadow:none}
+#journal article,.rankTop{background:#111c30a8;border-radius:13px;margin:6px 0;padding:11px 12px;border:1px solid #62799a73}
+#journal article div,.rankTop{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:14px}
+#journal strong{white-space:nowrap;color:#a6ddff}
+#journal .earned{border-color:#68c49699;background:#173f3f}
+#journal .earned strong{color:#81f3ae}
+#journal progress{display:block;width:100%;height:7px;border:none;background:#45556b;border-radius:8px;overflow:hidden;margin-top:6px;accent-color:#7bdca6}
+#journal progress::-webkit-progress-bar{background:#45556b}
+#journal progress::-webkit-progress-value{background:linear-gradient(90deg,#43b59b,#a8ed87)}
+.rankTop{flex-wrap:wrap;color:#ffe092;background:#254969;letter-spacing:.4px}
+.rankTop b{font-size:12px;color:white}
+#journalBack{background:#23745d;min-height:43px;margin:10px 0 0;width:100%}
+#journal::backdrop{background:#10192c80}
+</style>
+<!--START-->
+<style>
+#splash{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 35%,#275369,#102232 72%);letter-spacing:.2em;font-size:23px}
+#splash i,#home i{display:block;width:56px;height:46px;margin:0 auto 16px;background:conic-gradient(from 215deg at 49% 39%,#49c6e4,#d8ffff,#75fff2,#22bce6,#146ca7,#49c6e4);clip-path:polygon(0 35%,23% 0,77% 0,100% 35%,50% 100%)}
+#splash:after{content:"";height:4px;width:100%;background:#65edd2;border-radius:8px;animation:loading 1.1s infinite alternate;margin-top:20px}
+@keyframes loading{from{transform:scaleX(.16)}}
+#home,#extras,#help{width:min(348px,94vw);max-height:91dvh;overflow:auto;border-radius:26px;padding:21px;background:linear-gradient(155deg,#245367f7,#18223cfb 78%);border-color:#91c9ce}
+#home::backdrop{background:#10213152;backdrop-filter:blur(3px)}
+:is(#home,#extras,#help),:is(#home,#extras,#help) *{touch-action:pan-y}
+#home h1{font-size:clamp(27px,8vw,35px);letter-spacing:-1.2px;line-height:1;margin:8px 0 16px;color:#ffe395;text-shadow:0 3px #894d26,0 5px 8px #151933}
+#home small{letter-spacing:3px;font-size:11px;color:#a1f9ec}
+#home p,#extras p,#help p{color:#d6f5fc;font:550 14px/1.45 system-ui;margin:10px 0}
+#home button,#extras button,#help button,#ach{border-radius:14px;height:auto;padding:11px 5px;white-space:normal;border-color:#6892ac}
+#home #play,#extras #resume,#help #understood{background:linear-gradient(#62dfa4,#20976f);border-color:#aaffd6;box-shadow:0 4px #12614e;font-size:18px}
+#home .pair,#options{display:grid;grid-template-columns:1fr 1fr;column-gap:7px}
+#options canvas,#options .wide{grid-column:1/-1}
+#home .pair button{font-size:13px}
+#home #lang{color:#8deada;background:none;border:none;box-shadow:none;padding:5px}
+#help p{text-align:left;background:#172e46;padding:12px;border-radius:14px}
+#extras button:disabled{opacity:.58}
+#extras h3,#help h3{margin:4px auto;color:#ffe29c}
+#extras .chosen{outline:2px solid #74eab2}
+#bonusClock{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 51px);left:50%;transform:translateX(-50%);font-size:12px;background:#174856;border-radius:12px;padding:6px 9px;color:#9dffcb}
+#notice{border-left:4px solid #ffcf60;background:linear-gradient(120deg,#123444fa,#1e2645fa);box-shadow:0 5px 12px #0003}
+#notice:not([hidden]){animation:pop .24s ease-out}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-8px)}}
+@media(max-width:380px){header button,#adjust,#mapbtn{min-width:35px;padding:0 6px;font-size:12px}header #gear{font-size:19px}.counter{font-size:12px}.bill{width:17px}#rankBtn{right:6px}}
+@media(max-height:520px){#home i{display:none}#home h1{font-size:24px;margin:2px}#home{padding:10px}#home button,#home #play{margin-top:5px;padding:6px}#home p{margin:4px}}
+</style>
+<link rel="stylesheet" href="telegram.css"><meta name="referrer" content="no-referrer"></head><body><div id="splash"><i></i>GROMSHIFT</div>
+<span hidden id="bonusClock"></span>
+<dialog id="home"><i></i><small>GROMSHIFT</small><h1 id="brand"></h1><p id="stats"></p><p role="alert" id="saveStatus" hidden style="color:#ffe497"></p><button id="play" autofocus></button><button id="openExtras"></button><div class="pair"><button id="learn"></button><button id="awards"></button></div><button id="lang"></button></dialog>
+<dialog id="help"><h3 id="how"></h3><div id="lessons"></div><button id="understood"></button></dialog>
+<dialog id="extras"><h3 id="bonusTitle"></h3><p id="rules"></p><button id="double"></button><button id="boost"></button><button id="gift"></button><p id="feedback" role="status"></p><h3 id="looks"></h3><div id="looksList"></div><button id="resume"></button></dialog>
+<div id="world"></div><canvas id="game"></canvas><canvas id="fx"></canvas>
+<header><div class="counter"><i class="bill"></i><span id="cash">0</span></div><div class="counter" id="inventory"><i class="nug" id="ore"></i><span id="bag">0/5</span></div><button id="mapbtn" style="display:none">Карта</button><button id="adjust" style="display:none">Темп</button><button id="gear" aria-label="Настройки"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="12" r="6"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5M4 4l4 4m8 8 4 4M4 20l4-4m8-8 4-4"/></svg></button></header>
+<button id="rankBtn" aria-label="Уровень героя, задания и достижения"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 15.5 8 23 9 17.5 14.4 19 22 12 18.4 5 22 6.5 14.4 1 9 8.5 8Z"/></svg>Ур. <span id="rankNum">1</span><i id="rankDot" hidden></i></button>
+<div id="notice" role="status" hidden></div>
+<dialog id="journal" aria-labelledby="journalTitle"><h2 id="journalTitle">Дневник героя</h2><button id="ach"></button><div id="journalBody"></div><button id="journalBack" autofocus>В игру</button></dialog>
+<button id="tip" aria-label="Перейти к цели"><span id="title"></span><span id="sub"></span><span id="action"></span><b>➜</b><i id="progress"></i></button><div id="joy"><div id="knob"></div></div>
+<dialog id="atlas"><strong id="caption"></strong><p id="note"></p><div id="options"></div><button id="back">В игру</button></dialog><span hidden id="fpsView">FPS</span><dialog id="menu"><button id="goHome"></button><label>Время суток<select id="sky"><option value="auto">Смена дня и ночи</option><option value="day">Всегда день</option><option value="night">Всегда ночь</option></select></label><label>Погода<select id="precip"><option value="auto">Авто · по району</option><option value="off">Ясно</option><option value="rain">Дождь</option><option value="snow">Снег</option></select></label><label>Графика<select id="graphics"><option value="auto">Авто · до 60 FPS</option><option value="high">Высокое качество · до 60 FPS</option><option value="eco">Экономия заряда · до 30 FPS</option></select></label><label><input type="checkbox" id="fpsCheck">Показывать FPS</label><br><br><label>Масштаб камеры <span id="percent"></span><input id="zoom" type="range" min="78" max="145" step="1" value="100"></label><p>Уменьши масштаб, чтобы видеть больше долины. Камера следует за героем.</p><label>Природа <span id="naturePct"></span><input type="range" id="nature" min="0" max="100"></label><label>Эффекты <span id="effectsPct"></span><input type="range" id="effects" min="0" max="100"></label><button id="full">На весь экран</button><button id="sound"></button><button id="go">Вернуться в игру</button></dialog>
+<dialog id="rates">Темп производства<p>Настрой скорость каждой линии. Изменения бесплатны.</p><label id="row0">Бур · золото <span id="pct0"></span><input id="rate0" type="range" min="100" max="200" step="10"></label><label id="row1">Резец · алмазы <span id="pct1"></span><input id="rate1" type="range" min="100" max="200" step="10"></label><label id="row2">Бензопила · лес <span id="pct2"></span><input id="rate2" type="range" min="100" max="200" step="10"></label><button id="done">Готово</button></dialog><script defer src="host.js"></script></body></html>
