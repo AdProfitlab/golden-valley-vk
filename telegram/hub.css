@@ -5,11 +5,18 @@
 #splash i,#splash:after{display:none}
 #boot{position:fixed;inset:0;z-index:55;background:#000932;display:grid;place-items:center;transition:opacity .25s}
 #boot.fade{opacity:0;pointer-events:none}
-#boot .art{position:absolute;background:url(art.webp) left top/202.26% auto no-repeat;width:min(100vw,47dvh);aspect-ratio:620/1030;top:47%;transform:translateY(-50%);mask-image:linear-gradient(transparent,black 9%,black 92%,transparent)}
+#boot{overflow:hidden;isolation:isolate;--floor:calc(var(--bottom) + clamp(12px,4dvh,46px));--area:calc(100dvh - var(--top) - var(--floor) - 54px);background:radial-gradient(ellipse at 48% 48%,#063285,#001449 54%,#000524)}
+.sky,.sky svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sky svg{filter:drop-shadow(0 0 3px #00eeff) drop-shadow(0 0 10px #009dff) drop-shadow(0 0 19px #004aff);animation:flow 2.6s ease-in-out infinite alternate}
+.sky span{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;box-shadow:0 0 5px 1px #18bcff;animation:drift 1.8s linear infinite}
+.sky span:nth-child(3n){width:3px;height:3px;background:#ffe681;box-shadow:0 0 7px 1px #ff9700}
+@keyframes flow{from{transform:translateY(-2%)}to{transform:translateY(3%)}}
+@keyframes drift{0%,100%{opacity:0}50%{opacity:1}100%{transform:translateY(-35px)}}
+#boot .art{position:absolute;background:url(art.webp) left 34.16%/202.26% auto no-repeat;width:min(calc(100vw - var(--left) - var(--right)),var(--area));aspect-ratio:620/610;top:calc(var(--top) + var(--area)*.5);left:calc(50% + (var(--left) - var(--right))*.5);transform:translate(-50%,-50%);mask-image:linear-gradient(transparent,black 12%,black 89%,transparent),linear-gradient(90deg,transparent,black 7%,black 93%,transparent);mask-composite:intersect;-webkit-mask-composite:source-in}
 #boot .glint{position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#d3ffff85 50%,transparent 60%) 200% 0/260% 100%;animation:sheen 1.6s ease-in-out;mix-blend-mode:overlay}
-#boot .meterBox{position:absolute;bottom:max(calc(var(--bottom) + 20px),8%);width:min(71%,320px);color:#fff;font:750 17px system-ui;text-align:center}
+#boot .meterBox{position:absolute;bottom:var(--floor);width:min(71%,320px);color:#fff;font:750 17px system-ui;text-align:center}
 #boot .track{border:1px solid #62eafa;padding:3px;border-radius:30px;margin-bottom:10px;background:#011741}
 #boot .line{height:11px;border-radius:25px;background:linear-gradient(#94ffff,#00e9ff,#00b7df);box-shadow:0 0 12px #00d4ff;width:0}
 @keyframes sheen{to{background-position:-80% 0}}
-@media(prefers-reduced-motion:reduce){#boot .glint{animation:none}}
+@media(prefers-reduced-motion:reduce){#boot .glint,.sky svg,.sky span{animation:none}}
 #gamesHub,#home.hub{touch-action:pan-y}

@@ -72,7 +72,12 @@
          tg.onEvent(event,()=>{safe();controls()})
      }
      tg.onEvent('viewportChanged',safe)
-     safe();tg.expand()
+     safe()
+     try{tg.setHeaderColor?.('#000932')}catch{}
+     try{tg.expand()}catch{}
+     if(tg.isVersionAtLeast('8.0')&&!tg.isFullscreen){
+       try{tg.requestFullscreen()}catch{/* Keep the expanded view. */}
+     }
      if(loaded){tg.ready();controls();window.hub?.refresh()}
    }catch(e){app=null;host.status='browser'}
    start()

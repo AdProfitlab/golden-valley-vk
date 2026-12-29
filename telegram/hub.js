@@ -5,6 +5,16 @@ const t=(ru,eng)=>en?eng:ru
 const boot=document.createElement('div')
 boot.id='boot'
 boot.innerHTML='<div class="art"><div class="glint"></div></div><div class="meterBox"><div class="track"><div class="line"></div></div><span></span></div>'
+const sky=document.createElement('div')
+sky.className='sky'
+sky.setAttribute('aria-hidden','true')
+sky.innerHTML='<svg viewBox="0 0 1000 1000" preserveAspectRatio="none"><defs><linearGradient id="beam"><stop stop-color="#018aff"/><stop offset=".35" stop-color="#8bffff"/><stop offset=".64" stop-color="#21eaff"/><stop offset="1" stop-color="#007aff"/></linearGradient></defs><path d="M-20 330 C220 100 760 225 1020 30 M-20 940 C300 690 720 880 1020 650" stroke="url(#beam)" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'
+for(let i=1;i<=54;i++){
+ const spark=document.createElement('span')
+ spark.style.cssText='left:'+((i*37)%101)+'%;top:'+((i*i*29+i)%101)+'%;animation-delay:-'+(i%17)/10+'s'
+ sky.append(spark)
+}
+boot.prepend(sky)
 document.body.append(boot)
 const began=performance.now()
 const image=new Image();image.src='art.webp'
@@ -13,7 +23,7 @@ function frame(now){
  if(elapsed>10500){boot.remove();return}
  const pct=Math.min(ready&&image.complete?100:94,Math.floor(elapsed/14))
  boot.querySelector('.line').style.width=pct+'%'
- boot.querySelector('span').textContent=t('Загрузка ','Loading ')+pct+'%'
+ boot.querySelector('.meterBox span').textContent=t('Загрузка ','Loading ')+pct+'%'
  if(pct<100)requestAnimationFrame(frame)
  else {boot.classList.add('fade');setTimeout(()=>boot.remove(),260)}
 }
