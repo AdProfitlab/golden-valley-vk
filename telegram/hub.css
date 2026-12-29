@@ -20,3 +20,10 @@
 @keyframes sheen{to{background-position:-80% 0}}
 @media(prefers-reduced-motion:reduce){#boot .glint,.sky svg,.sky span{animation:none}}
 #gamesHub,#home.hub{touch-action:pan-y}
+
+#arcade[open]{box-sizing:border-box;position:fixed;display:flex;flex-direction:column;inset:0;margin:0;width:100%;max-width:none;height:100%;max-height:none!important;padding:var(--top) var(--right) var(--bottom) var(--left);border:0;overflow:hidden;background:#050e2b;color:white;text-shadow:none;border-radius:0;font:600 14px system-ui}
+#arcade>div{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:40px;flex:none;padding:0 10px 4px;gap:4px}
+#arcade button{justify-self:start;font:700 15px system-ui;color:#6ffaff;background:#0d2856;padding:6px 11px;box-shadow:none;border:none;border-radius:12px;margin:0;width:auto}
+#arcade b{font-size:clamp(12px,3.75vw,16px)}
+#arcade small{text-align:right;color:#a6dae9;font-size:11px}
+#arcade iframe{border:none;width:100%;min-height:0;flex:1}

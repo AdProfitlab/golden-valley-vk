@@ -1,0 +1,150 @@
+(()=>{
+const games={parcel:['Империя ПВЗ','pvz.empire.v2','correct'],candy:['От конфеты до ракеты','sweets','score']}
+const sessions=new Map()
+let current
+function session(game){
+ const key=valleySync.key+'_'+game
+ if(sessions.has(key))return sessions.get(key)
+ const tg=window.Telegram?.WebApp,prefix='gs_'+game+'_',head=prefix+'head'
+ const cloud=Number.isSafeInteger(tg?.initDataUnsafe?.user?.id)&&tg?.isVersionAtLeast?.('6.9')&&tg.CloudStorage
+ let revision='',active=false,timer,dirty=false,writing=false,state='local',pending,rankTimer
+ const status=v=>{state=v;if(current?.game===game)current.show(v)}
+ const has=v=>v&&typeof v.data==='object'&&v.data&&Number.isFinite(v.savedAt)
+ const decode=text=>{try{const v=JSON.parse(text);return has(v)?v:null}catch{return null}}
+ const read=()=>decode(localStorage[key])||decode(localStorage[key+'_backup'])
+const call=(name,...args)=>new Promise((resolve,reject)=>{
+ const limit=setTimeout(()=>reject(Error('timeout')),4500)
+ cloud[name](...args,(error,result)=>{clearTimeout(limit);if(error||result===false)reject(Error('cloud'));else resolve(result)})
+})
+const parts=m=>Array.from({length:m.count},(_,i)=>prefix+m.id+'_'+i)
+function manifest(str){
+ if(!str)return null
+ const m=JSON.parse(str)
+ if(!/^[0-9a-f]{24}$/.test(m.id)||!Number.isInteger(m.count)||m.count<1||m.count>90)throw Error('manifest')
+ return m
+}
+async function pack(raw){
+ if(!window.CompressionStream||!window.DecompressionStream)return 'j'+raw
+ const data=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())
+ return 'z'+btoa(Array.from(data,b=>String.fromCharCode(b)).join(''))
+}
+async function unpack(text){
+ if(text[0]==='j')return text.slice(1)
+ if(text[0]!=='z')throw Error('format')
+ return new Response(new Blob([Uint8Array.from(atob(text.slice(1)),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+}
+async function restore(){
+ const original=localStorage[key]
+ const raw=await call('getItem',head)||''
+ const m=manifest(raw),local=read()
+ if(m){
+  const keys=parts(m),map=await call('getItems',keys)
+  if(keys.some(k=>!map[k]))throw Error('incomplete')
+  const text=await unpack(keys.map(k=>map[k]).join('')),remote=decode(text)
+  if(!has(remote)||localStorage[key]!==original)throw Error('invalid')
+  const compare=local?(Number(remote.savedAt||0)-Number(local.savedAt||0)):1
+  if(!has(local)||compare>0){
+   if(original)localStorage[key+'_beforeRestore']=original
+   localStorage[key]=text
+   localStorage[key+'_backup']=text
+  }else if(original!==text)dirty=true
+ }else if(has(local))dirty=true
+ revision=raw;active=true;status(dirty?'pending':m?'saved':'ready')
+ if(dirty)schedule(50)
+}
+function schedule(ms){
+ if(!active)return
+ dirty=true
+ if(!writing){if(state!=='error')status('pending');if(!timer||ms===0){clearTimeout(timer);timer=setTimeout(push,ms)}}
+}
+async function push(){
+ timer=null
+ if(!active||writing||!dirty)return
+ const text=localStorage[key],s=decode(text)
+ if(!has(s))return status('ready')
+ dirty=false;writing=true;status('saving')
+ try{
+  const data=await pack(text)
+  const id=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('')
+  const m={id,count:Math.ceil(data.length/3500)}
+  if(m.count>90)throw Error('size')
+  const keys=parts(m)
+  for(let i=0;i<keys.length;i++)await call('setItem',keys[i],data.slice(i*3500,(i+1)*3500))
+  if((await call('getItem',head)||'')!==revision){
+   active=false;status('conflict');call('removeItems',keys).catch(()=>{});return
+  }
+  const old=manifest(revision),next=JSON.stringify(m)
+  await call('setItem',head,next)
+  revision=next
+  if(old)call('removeItems',parts(old)).catch(()=>{})
+  status('saved')
+ }catch{status('error');dirty=true}
+ finally{writing=false;if(dirty&&active)schedule(state==='error'?30000:3000)}
+}
+ async function rank(){
+  if(!tg?.initData)return null
+  const progress=read()?.best||0
+  const r=await fetch('https://gromshift-valley-ranks.nutmegbeach4.chatgpt.site/v1/rank',{method:'POST',body:JSON.stringify({game,progress,auth:tg.initData}),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7500)})
+  if(!r.ok)throw Error(String(r.status))
+  return r.json()
+ }
+ function send(){clearTimeout(rankTimer);rankTimer=null;rank().catch(()=>{})}
+ const api={
+  get state(){return state},rank,
+  started:()=>!!read(),
+  async ready(){
+   if(!cloud||active)return
+   if(!pending)pending=restore().catch(()=>status('error')).finally(()=>pending=null)
+   await pending
+  },
+  flush(){if(dirty)schedule(0);if(rankTimer)send()},
+  storage:{
+   getItem:k=>read()?.data[k]??null,
+   setItem(k,v){
+    const save=read()||{data:{},best:0}
+    if(save.data[k]===v)return
+    save.data[k]=v
+    save.savedAt=Date.now()
+    if(k===games[game][1]){
+     const points=JSON.parse(v)[games[game][2]]
+     if(Number.isSafeInteger(points)&&points>save.best){save.best=points;if(!rankTimer)rankTimer=setTimeout(send,12000)}
+    }
+    try{
+     if(localStorage[key])localStorage[key+'_backup']=localStorage[key]
+     localStorage[key]=JSON.stringify(save)
+    }catch(e){status('failed');throw e}
+    schedule(2500)
+   }
+  }
+ }
+ sessions.set(key,api);return api
+}
+function close(){
+ if(!current)return
+ const {dialog,s}=current
+ current=null
+ dialog.close();dialog.remove();s.flush()
+ hub.refresh()
+}
+async function open(game,en){
+ if(current||!games[game])return
+ const s=session(game),dialog=document.createElement('dialog')
+ dialog.id='arcade'
+ dialog.innerHTML='<div><button type="button"></button><b></b><small></small></div><iframe hidden></iframe>'
+ const frame=dialog.querySelector('iframe'),back=dialog.querySelector('button')
+ frame.title=dialog.querySelector('b').textContent=games[game][0]
+ back.textContent=en?'‹ Games':'‹ Игры'
+ back.onclick=close
+ dialog.oncancel=e=>{e.preventDefault();close()}
+ const show=state=>dialog.querySelector('small').textContent=({loading:'…',saved:'☁ ✓',pending:'☁ …',saving:'☁ …',ready:'☁',failed:'⚠',conflict:'☁ !'})[state]||(en?'Local':'Локально')
+ current={game,dialog,s,show}
+ document.body.append(dialog);dialog.showModal();show('loading')
+ await s.ready()
+ if(current?.dialog!==dialog)return
+ show(s.state)
+ frame.src=game+'/index.html?v=arc2'
+ frame.hidden=false
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)current?.s.flush()})
+window.arcade={open,close,get active(){return !!current},get storage(){return current?.s.storage},started:g=>session(g).started(),rank:g=>session(g).rank()}
+})()

@@ -64,22 +64,25 @@ function showCloud(){
  btn.textContent=['conflict','error'].includes(state)?t('Перезапустить','Reload'):t('Сохранить сейчас','Save now')
 }
 window.addEventListener('cloudstate',showCloud)
+let game='valley'
 async function board(){
+ const current=game,unit=game==='valley'?'/120':''
  const target=root.querySelector('#board')
  if(!target)return
  target.textContent=t('Загружаем рейтинг…','Loading scores…')
  try{
-  const data=await valleySync.rank()
+  const data=await (current==='valley'?valleySync.rank():arcade.rank(current))
+  if(current!==game)return
   if(!data){target.textContent=t('Открой игру в Telegram для участия.','Open in Telegram to join.');return}
   target.textContent=''
   const line=(text,cls='')=>{
    const row=document.createElement('div');row.className=cls;row.textContent=text;target.append(row);return row
   }
-  line(data.own?t('Твоё место №','Your rank #')+data.own.place+' · '+data.own.score+'/120':t('Заверши первое строительство, чтобы попасть в рейтинг.','Build your first upgrade to join.'),'myPlace')
+  line(data.own?t('Твоё место №','Your rank #')+data.own.place+' · '+data.own.score+unit:t('Набери первые очки, чтобы попасть в рейтинг.','Score your first points to join.'),'myPlace')
   for(const item of data.top){
    const mine=item.player===data.own?.player
    const row=line('',mine?'entry mine':'entry')
-   for(const text of ['#'+item.place,mine?t('Ты','You'):t('Игрок ','Player ')+item.player,item.score+'/120']){
+   for(const text of ['#'+item.place,mine?t('Ты','You'):t('Игрок ','Player ')+item.player,item.score+unit]){
     const cell=document.createElement('span');cell.textContent=text;row.append(cell)
    }
   }
@@ -262,10 +265,10 @@ function render(){
  <span class="info"><strong>${title}</strong><span class="sub">${status}</span>
  <span class="progress"><i style="width:${story?phase:xp%100}%"></i></span>
  <span class="cta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4Q5 1 8 3L21 11Q23 12 21 13L8 21Q5 23 5 20Z"/></svg>${playing?t('Продолжить','Continue'):t('Играть','Play')}</span></span></button>
- <h2>${t('Скоро','Coming soon')}</h2>
- <div class="cards"><article><div style="${sprite(651,814,277,227)}"></div><b>${t('Империя ПВЗ','Parcel Pickup Empire')}</b></article>
- <article><div style="${sprite(956,814,275,202)}"></div><b>${t('От конфеты до ракеты','From Candy to Rocket')}</b></article></div>`,
- `<h1>${labels[1]}</h1><section class="rank"><h2>${t('Золотая долина · Топ-20','Golden Valley · Top 20')}</h2><p>${t('По одному очку за каждое строительство, улучшение или этап.','One point per build, upgrade or stage.')}</p><div id="board" aria-live="polite"></div>${action('refresh',t('Обновить','Refresh'))}</section><section><h2>${t('Уровень ','Level ')+level}</h2><p>${xp%100} / 100 XP</p>${action('awards',t('Достижения','Achievements'))}</section>`,
+ <h2>${t('Ещё игры','More games')}</h2>
+ <div class="cards"><button data-action="parcel"><div style="${sprite(651,814,277,227)}"></div><b>${t('Империя ПВЗ','Parcel Pickup Empire')}</b><strong>▶ ${arcade.started('parcel')?t('Продолжить','Continue'):t('Играть','Play')}</strong></button>
+ <button data-action="candy"><div style="${sprite(956,814,275,202)}"></div><b>${t('От конфеты до ракеты','From Candy to Rocket')}</b><strong>▶ ${arcade.started('candy')?t('Продолжить','Continue'):t('Играть','Play')}</strong></button></div>`,
+ `<h1>${labels[1]}</h1><section class="rank"><div class="choices">${['valley','parcel','candy'].map((g,i)=>'<button aria-pressed="'+(g===game)+'" data-game="'+g+'">'+[t('Долина','Valley'),t('ПВЗ','Parcels'),t('Конфеты','Candy')][i]+'</button>').join('')}</div><h2>${game==='parcel'?t('Империя ПВЗ','Parcel Pickup Empire'):game==='candy'?t('От конфеты до ракеты','From Candy to Rocket'):t('Золотая долина','Golden Valley')} · ${t('Топ','Top')} 20</h2><p>${game==='parcel'?t('Правильные операции за завершённые смены','Correct tasks in completed shifts'):game==='candy'?t('Лучший счёт за объединения и заказы','Best score for merges and orders'):t('Строительство, улучшения и этапы','Builds, upgrades and stages')}</p><div id="board" aria-live="polite"></div>${action('refresh',t('Обновить','Refresh'))}</section><section ${game==='valley'?'':'hidden'}><h2>${t('Уровень ','Level ')+level}</h2><p>${xp%100} / 100 XP</p>${action('awards',t('Достижения','Achievements'))}</section>`,
  `<h1>${labels[2]}</h1><section class="prizes">${icon(2)}<h2>${t('Пригласи друзей','Invite friends')}</h2><div id="timer" hidden></div><div id="gifts"></div></section>`,
  `<h1>${labels[3]}</h1><section class="prizes"><h2>${t('Бонус дня','Daily gift')}</h2><div id="timer" hidden></div><div id="gifts"></div></section>${perks.enabled?'<section class="prizes market"><div id="purchaseStatus" aria-live="polite"></div><div id="store"></div></section>':''}<section>${icon(3)}<h2>${t('Бонусы и костюмы','Rewards & outfits')}</h2><p>${t('Забирай бесплатные бонусы и открывай костюмы за уровни в «Золотой долине».','Claim free rewards and unlock outfits by leveling up in Golden Valley.')}</p>${action('openExtras',t('Посмотреть','View rewards'))}</section>`,
  `<h1>${labels[4]}</h1><section><div class="avatar" style="${sprite(1130,22,90,90)}"></div><h2 id="name"></h2><p id="stats"></p>${action('awards',t('Достижения','Achievements'))}${action('learn',t('Как играть','How to play'))}${action('lang','Русский / English')}</section><p id="cloud" aria-live="polite"></p>${action("sync","")}`
@@ -311,7 +314,7 @@ async function share(copyOnly){
 function init(cb){
  if(mounted)return
  mounted=true;notify=cb
- root.innerHTML='<link rel="stylesheet" href="catalog.css?v=store1"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="profile avatar" data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
+ root.innerHTML='<link rel="stylesheet" href="catalog.css?v=arc2"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="profile avatar" data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
  home.append(container)
  home.classList.add('hub')
  home.setAttribute('aria-label','GromShift Games')
@@ -320,6 +323,8 @@ function init(cb){
    const b=e.target.closest('button');if(!b)return
    if(b.dataset.tab!==undefined)return select(+b.dataset.tab)
    const id=b.dataset.action
+   if(b.dataset.game){game=b.dataset.game;render();return}
+   if(id==='parcel'||id==='candy')return arcade.open(id,en)
    if(['order','cancelOrder','watch','reloadShop'].includes(id)||id?.startsWith('buy_')||id?.startsWith('use_'))return purchase(id,b)
    if(id==='sync')return valleySync.save()
    if(id==='refresh')return board()

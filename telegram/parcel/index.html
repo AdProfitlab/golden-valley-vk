@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Империя ПВЗ</title><meta name="theme-color" content="#21193d"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="sim.css"><link rel="preload" as="image" href="extra.webp"><link rel="stylesheet" href="story.css"><link rel="stylesheet" href="beta.css"><link rel="stylesheet" href="life.css"></head>
+<body>
+<main id="app">
+<div id="scene"><picture><source media="(max-aspect-ratio: 4/5)" srcset="mobile.webp"><img id="street" alt="Пункт выдачи заказов в солнечном жилом районе" src="city.webp"></picture><div id="sunset"></div><div class="shine"></div><div id="leaves"></div></div>
+<header><button class="hud day" id="day" data-act="report" aria-label="День и отчёт"></button>
+<div class="stats"><button class="hud" id="cash" data-act="finance" aria-label="Финансы"></button><button class="hud" id="rating" data-act="rep" aria-label="Репутация"></button><button class="hud" id="stores" data-act="map" aria-label="Сеть пунктов"></button></div>
+<div class="tools"><button class="tile" id="audio" data-act="audio" aria-label="Звук"></button><button class="tile" id="menu" data-act="menu" aria-label="Меню"></button></div></header>
+<section id="quest"></section>
+<section id="hint"></section>
+<section id="actions"></section>
+<output id="toast" aria-live="polite"></output>
+<div id="pop" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
+<section id="sim" hidden></section><section id="story" hidden></section></main>
+<script>window.ygBuild=true</script><script src="icons.js"></script><script src="engine.js"></script><script src="story.js"></script><script src="sound.js"></script><script src="motion.js"></script><script src="floor.js"></script><script src="dialog.js"></script><script src="life.js"></script><script src="league.js"></script><script src="app.js"></script>
+</body></html>

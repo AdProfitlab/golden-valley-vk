@@ -17,6 +17,7 @@
    }
  }
  function back(){
+   if(window.arcade?.active)return arcade.close()
    if(host.ad)return
    if(el("home").open&&!document.querySelector("dialog[open]:not(#home)")&&window.hub?.back())return
    const d=document.querySelector('dialog[open]:not(#home)')
