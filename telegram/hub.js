@@ -250,6 +250,121 @@ async function purchase(id,b){
  finally{busy=false;paintStore()}
 }
 
+const face='<svg viewBox="0 0 60 60" aria-hidden="true"><path fill="#ffce34" d="M33 1 17 18h11l-3 8 18-17H32z"/><rect x="2" y="26" width="56" height="17" rx="7" fill="#00a1ef"/><rect x="7" y="14" width="46" height="39" rx="15" fill="#28e4ff"/><rect x="8" y="14" width="44" height="34" rx="14" fill="#e3fbff"/><rect x="12" y="19" width="36" height="26" rx="11" fill="#08194b"/><path d="M22 27v5m16-5v5m-11 5q3 3 6 0" fill="none" stroke="#38fff9" stroke-width="3.6" stroke-linecap="round"/></svg>'
+// Nearest prototype classifier using character trigrams and inverse document frequency.
+const predict=(()=>{
+ const corpus={
+  cash:'деньги монеты выручку выручка наличные заработать собрать пачки dollars money cash income',
+  valley:'долине долина золотая алмазы добыча шахту шахта рельсы мост поезд лес рабочие стройка строить конвейер помощников строительство valley mine diamond wood',
+  parcel:'пвз пункт выдачи посылка смена смену покупатели коробки империя склад очередь parcel pickup shift',
+  branch:'филиал филиалы второй третий четвёртый пятый район расширить сеть branch expand',
+  candy:'конфет конфеты ракеты объединять объединить соединить слияние пару пара пары поле заказ ход клетки сладости леденцы candy rocket merge pair board',
+  rank:'рейтинг рейтинге очки очков баллы место топ leaderboard rank score',
+  save:'прогресс сохранение сохраняется сохранять облако потерял синхронизация save cloud progress',
+  bonus:'бонус подарок награда ежедневный удвоение ускорение daily bonus reward gift',
+  friends:'друзей друзья пригласить приглашение ссылка friend invite',
+  next:'дальше начать старта делать заняться играть цель подсказка совет застрял задания задание next start help',
+  hello:'привет приветствую здравствуй умеешь можешь гром grom hello'
+ }
+ function features(s){
+  const v=new Set()
+  for(const w of s.toLowerCase().replaceAll('ё','е').match(/[а-яa-z]{3,}/g)||[]){
+   if(['как','мне','где','что','для','мой','игре','игра','the','how','мой','это','меня','или'].includes(w))continue
+   v.add('='+w)
+   const z='^'+w+'$'
+   for(let i=0;i+2<z.length;i++)v.add(z.slice(i,i+3))
+  }
+  return v
+ }
+ const docs=Object.entries(corpus).map(([id,s])=>[id,features(s)]),df=new Map()
+ for(const [,v] of docs)for(const x of v)df.set(x,(df.get(x)||0)+1)
+ const weight=x=>(x.startsWith('=')?3:1)*Math.log(1+docs.length/(df.get(x)||1))
+ return s=>{
+  const q=[...features(s)],scores=docs.map(([id,v])=>[id,q.reduce((n,x)=>n+(v.has(x)?weight(x):0),0)])
+  const best=ids=>scores.filter(([id,n])=>ids.includes(id)&&n>=6).sort((a,b)=>b[1]-a[1])[0]?.[0]
+  return [best(['valley','parcel','candy']),best(['branch','rank','save','bonus','friends','cash'])||best(['next','hello'])]
+ }
+})()
+function assistant(){
+ const main=root.querySelector('main')
+ const titles=[t('Долина','Valley'),t('ПВЗ','Parcels'),t('Конфеты','Candy')],ids=['valley','parcel','candy']
+ const read=(id,k)=>{try{return JSON.parse(JSON.parse(localStorage[valleySync.key+'_'+id]||localStorage[valleySync.key+'_'+id+'_backup']||'{}').data[k])}catch{return null}}
+ const v=gameState(),p=read('parcel','pvz.empire.v2'),c=read('candy','sweets')
+ let selected=p?.phase==='work'?1:0
+ const num=x=>Number.isSafeInteger(x)?x:0
+ const facts=[t('В кошельке ','Wallet ')+num(v.cash)+' $',p?t('День ','Day ')+num(p.day)+' · '+num(p.cash)+' ₽':t('Первая смена','First shift'),c?t('Счёт ','Score ')+num(c.score):t('Первый ход','First move')]
+ main.innerHTML=`<div class="guide"><button data-tab="0" class="return">‹ ${t('Мои игры','My games')}</button><div class="intro">${face}<div><strong>Grom</strong><div>${t('Игровой помощник','Game assistant')}</div></div></div>
+ <div class="choices">${titles.map((x,i)=>'<button data-guide="'+i+'">'+x+'</button>').join('')}</div>
+ <div class="asked" hidden></div><section aria-live="polite"><b></b><p></p><button class="action"></button></section>
+ <div class="suggest"></div>
+ <form><input maxlength="180" autocomplete="off" aria-label="Grom" placeholder="${t('Задай вопрос об игре','Ask about a game')}"><button aria-label="${t('Отправить','Send')}">↑</button></form>
+ <small>${t('Подсказки по сохранениям на этом устройстве. Вопросы остаются здесь.','Uses saves on this device. Questions stay on your device.')}</small></div>`
+ const el=q=>main.querySelector(q)
+ function move(){
+  if(!Array.isArray(c?.g)||c.g.length!==25)return t('Соедини две конфеты в верхнем ряду. Сделай ещё одну такую пару и объедини два леденца для первого заказа.','Merge two candies in the top row. Repeat and merge the two lollipops to fill the first order.')
+  const at=i=>t('ряд ','row ')+(1+Math.floor(i/5))+t(', столбец ',', column ')+(1+i%5)
+  const target=c.order-1
+  for(const n of [target,...[7,6,5,4,3,2,1].filter(x=>x<target),...[1,2,3,4,5,6,7].filter(x=>x>target)]){
+   const i=c.g.indexOf(n),j=c.g.lastIndexOf(n)
+   if(i>=0&&j>i)return t('Соедини эти клетки','Merge these cells')+' — '+at(i)+' → '+at(j)+'. '+(n===target?t('Это выполнит заказ покупателя.','This fills the order.'):t('Получишь предмет следующего уровня.','You’ll get the next item.'))
+  }
+  if(c.g.includes(0))return t('Пары пока нет. Нажми «➕», чтобы добавить предмет. Если запас пуст, подожди 15 секунд.','No pair yet. Tap ➕ for an item. If empty, wait 15 seconds.')
+  return t('Поле заполнено. Если есть 30 монет, молоток освободит клетку.','The board is full. With 30 coins, use the hammer to free a cell.')
+ }
+ function branch(){
+  const cost=[0,36000,64000,94000,155000][p?.n||1]
+  if(!cost)return t('Все пять пунктов открыты. Проверь улучшения перед сменой.','All five locations are open. Review upgrades before your shift.')
+  const diff=cost-(p?.cash??12500)
+  return t('Следующий пункт стоит ','Next branch costs ')+cost+' ₽. '+(diff>0?t('Осталось накопить ','Still needed ')+diff+' ₽. ':'')+t('Открой «Карту» между сменами.','Use the map between shifts.')
+ }
+ function next(){
+  if(selected===2)return move()
+  if(selected===1){
+   if(p?.phase==='work')return t('Смена идёт. Задание ','You’re on shift. Task ')+(Math.min(num(p.step)+1,p.shift?.jobs?.length||99))+' / '+(p.shift?.jobs?.length||'…')+'. '+t('Продолжи с того же места.','Resume where you left off.')
+   if(p?.phase==='summary')return t('Проверь отчёт за смену и перейди к следующему дню.','Review your shift report and go to the next day.')
+   if(p?.task===2||p?.task===5)return branch()
+   return [t('Начни смену. До цели осталось правильных операций — ','Start a shift. Correct operations left for this goal — ')+Math.max(0,10-num(p?.correct))+'.',t('Открой «Персонал» до начала смены и найми сотрудника.','Hire an employee before your shift.'),'',t('Собери три спора.','Complete three disputes.'),t('Купи два улучшения между сменами.','Buy two upgrades between shifts.')][p?.task||0]||branch()
+  }
+  if(v.due>0)return t('У прилавка ждёт выручка. Зайди на зелёную площадку сбоку, чтобы забрать её.','Collect your earnings on the green pad beside the counter.')
+  if(!v.started&&!v.level)return t('Подойди к алмазам у шахты. Отнеси добычу к сундуку у прилавка и дождись покупателя.','Mine diamonds, take them to the chest by the counter and wait for a buyer.')
+  return [$('title').textContent,$('action').textContent,t('Нажми на цель внизу экрана, чтобы направиться к ней.','Tap the objective at the bottom to move there.')].filter(Boolean).join(' · ')
+ }
+ function answer(kind='next',question=''){
+  let action=['play','parcel','candy'][selected],label=t('Открыть игру','Open game'),text=next()
+  const go=(index,name,tip)=>{action=index;label=name;text=tip}
+  if(kind==='rank')go(1,t('Рейтинг','Rank'),[t('По очку за постройку, улучшение или этап.','One point per build, upgrade or stage.'),t('Учитываются правильные операции за завершённые смены.','Correct tasks count after completing a shift.'),t('В зачёт идёт лучший счёт за объединения и заказы.','Your best score from merges and orders counts.')][selected])
+  if(kind==='save')go(4,t('Профиль','Profile'),t('Прогресс игр хранится раздельно. Для облачного сохранения открывай игры из одного аккаунта Telegram.','Each game saves separately. Use the same Telegram account for cloud saves.'))
+  if(kind==='bonus')go(3,t('Магазин','Shop'),t('Бонус дня ускоряет производство в Долине. Забирай его перед игрой — таймер запускается сразу.','Claim the daily Valley production boost just before playing. Its timer starts immediately.'))
+  if(kind==='friends')go(2,t('Друзья','Friends'),t('Открой раздел друзей и отправь персональную ссылку.','Open Friends and share your personal link.'))
+  if(kind==='branch')text=branch()
+  if(kind==='cash')text=[t('Отнеси алмазы к прилавку. После продажи пройди по зелёной площадке сбоку, чтобы деньги попали в кошелёк.','Bring diamonds to the counter. Collect cash from the green pad after the sale.'),t('Завершай смены без ошибок. Филиалы приносят доход автоматически. ','Complete shifts accurately. Branches earn automatically. ')+branch(),t('Собирай предмет из заказа покупателя. За него начисляются монеты.','Merge the item requested by the customer for coins.')][selected]
+  if(kind==='unknown'||kind==='hello')text=(kind==='hello'?t('Привет! ','Hi! '):t('Не понял вопрос. ','I missed that. '))+t('Могу подсказать следующий ход, объяснить рейтинг или посчитать, сколько не хватает на филиал.','I can suggest a move, explain scores or calculate the cost of your next branch.')
+  main.querySelectorAll('[data-guide]').forEach((b,i)=>b.setAttribute('aria-pressed',i===selected))
+  el('.asked').hidden=!question;el('.asked').textContent=question
+  el('section b').textContent=titles[selected]+' · '+facts[selected]
+  el('section p').textContent=text
+  el('.action').textContent=label
+  el('.action').onclick=e=>{e.stopPropagation();if(typeof action==='number'){if(action===1)game=ids[selected];select(action)}else{select(0);if(action==='play')$('play').click();else arcade.open(action,en)}}
+  const box=el('.suggest');box.replaceChildren()
+  for(const [key,name] of [['next',t('Что дальше?','Next step')],selected===1?['branch',t('Новый ПВЗ','Next branch')]:['cash',t('Где деньги?','Earnings')],['rank',t('Как набрать очки?','How to score')]]){
+   const b=document.createElement('button');b.textContent=name;b.onclick=()=>answer(key,name);box.append(b)
+  }
+ }
+ main.querySelectorAll('[data-guide]').forEach((b,i)=>b.onclick=()=>{selected=i;answer()})
+ el('form').onsubmit=e=>{
+  e.preventDefault()
+  const input=el('input'),q=input.value.trim()
+  if(!q)return
+  const [id,kind]=predict(q)
+  if(kind==='branch')selected=1
+  else if(kind==='bonus')selected=0
+  else if(id)selected=ids.indexOf(id)
+  input.value='';input.blur();answer(kind||(id?'next':'unknown'),q)
+  el('.asked').scrollIntoView({block:'nearest'})
+ }
+ answer()
+}
+
 function render(){
  en=document.documentElement.lang.startsWith('en')
  const s=gameState(), user=window.Telegram?.WebApp?.initDataUnsafe?.user
@@ -273,7 +388,7 @@ function render(){
  `<h1>${labels[3]}</h1><section class="prizes"><h2>${t('Бонус дня','Daily gift')}</h2><div id="timer" hidden></div><div id="gifts"></div></section>${perks.enabled?'<section class="prizes market"><div id="purchaseStatus" aria-live="polite"></div><div id="store"></div></section>':''}<section>${icon(3)}<h2>${t('Бонусы и костюмы','Rewards & outfits')}</h2><p>${t('Забирай бесплатные бонусы и открывай костюмы за уровни в «Золотой долине».','Claim free rewards and unlock outfits by leveling up in Golden Valley.')}</p>${action('openExtras',t('Посмотреть','View rewards'))}</section>`,
  `<h1>${labels[4]}</h1><section><div class="avatar" style="${sprite(1130,22,90,90)}"></div><h2 id="name"></h2><p id="stats"></p>${action('awards',t('Достижения','Achievements'))}${action('learn',t('Как играть','How to play'))}${action('lang','Русский / English')}</section><p id="cloud" aria-live="polite"></p>${action("sync","")}`
  ]
- root.querySelector('main').innerHTML=screens[tab]
+ if(tab===5)assistant();else root.querySelector('main').innerHTML=screens[tab]
  root.querySelector('nav').innerHTML=labels.map((v,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+icon(i)+v+'</button>').join('')
  root.querySelector('.profile').ariaLabel=labels[4]
  rewardUI()
@@ -314,13 +429,13 @@ async function share(copyOnly){
 function init(cb){
  if(mounted)return
  mounted=true;notify=cb
- root.innerHTML='<link rel="stylesheet" href="catalog.css?v=arc2"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="profile avatar" data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
+ root.innerHTML='<link rel="stylesheet" href="catalog.css?v=grom1"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="grom" data-tab="5">'+face+'Grom</button><button class="profile avatar"  data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
  home.append(container)
  home.classList.add('hub')
  home.setAttribute('aria-label','GromShift Games')
  home.oncancel=e=>{e.preventDefault();if(tab)select(0)}
  root.addEventListener('click',e=>{
-   const b=e.target.closest('button');if(!b)return
+   const b=e.target.closest('button');if(!b||b.closest('.guide')&&b.dataset.tab===undefined)return
    if(b.dataset.tab!==undefined)return select(+b.dataset.tab)
    const id=b.dataset.action
    if(b.dataset.game){game=b.dataset.game;render();return}

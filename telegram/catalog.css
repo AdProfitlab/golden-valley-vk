@@ -81,3 +81,30 @@ header{width:min(215px,31cqw)}nav button{gap:0;padding:0}nav svg{width:min(23px,
 .choices{display:flex;background:#000931;border-radius:15px;padding:4px;margin-bottom:14px}
 .choices button{flex:1;border-radius:12px}
 .choices [aria-pressed=true]{background:#18e6f2;color:#031046}
+
+.brand{width:55%}
+.grom{display:flex;align-items:center;gap:1cqw;font-size:3.6cqw;font-weight:800;background:linear-gradient(135deg,#153879,#071843);border:1px solid #28dfea;color:white;padding:1cqw 2cqw 1cqw 1cqw;border-radius:5cqw}
+.grom svg{width:8cqw}
+.guide{margin:0 auto;max-width:470px}
+.guide .return{color:#89eaff;font-size:16px;padding:6px 2px}
+.guide .intro{display:flex;align-items:center;gap:12px;font-size:15px;margin:10px 0 18px;color:#aedeff}
+.guide strong{font-size:28px;color:white}
+.intro svg{width:62px;filter:drop-shadow(0 0 10px #1eeaff44)}
+.guide section{padding:17px;text-align:left;border-radius:4px 22px 22px;background:linear-gradient(135deg,#103678,#081840);margin:10px 0}
+.guide section b{font-size:15px;color:#72f8ff;letter-spacing:0}
+.guide p{font-size:17px;line-height:1.42;margin:9px 0 16px;color:#fff;font-weight:550}
+.guide .action{font-size:17px;margin:0;min-height:43px;width:100%}
+.guide .choices button{font-size:15px}
+.asked{width:fit-content;max-width:92%;margin:10px 0 12px auto;padding:10px 14px;background:#1957ac;border-radius:16px 4px 16px 16px;overflow-wrap:anywhere}
+.suggest{display:flex;gap:6px;flex-wrap:wrap}
+.suggest button{font-size:14px;padding:8px 11px;background:#092251;border-radius:22px;border:1px solid #3265a1;color:#cef6ff}
+.guide form{display:flex;padding:5px;gap:6px;margin:16px 0 8px;background:#041233;border-radius:23px;border:1px solid #4167a5}
+.guide input{font:16px system-ui;user-select:text;-webkit-user-select:text;border:0;color:white;min-width:0;background:none;padding:0 9px;flex:1}
+.guide input::placeholder,.guide small{color:#a8bde1}
+.guide form button{background:#38f0ef;color:#071c44;border-radius:50%;width:37px;height:37px;font-size:24px;font-weight:900}
+.guide small{display:block;font-size:13px;line-height:1.4;padding-bottom:8px}
+@media(orientation:landscape) and (max-height:540px){header{width:270px}.grom{font-size:12px;padding:2px 6px}.grom svg{width:24px}.guide{max-width:570px}}
+.guide section p{text-align:left}
+.guide .intro{margin:4px 0 12px}
+.guide .choices{margin-bottom:8px}
+.guide form{margin-top:12px}
