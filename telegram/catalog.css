@@ -108,3 +108,10 @@ header{width:min(215px,31cqw)}nav button{gap:0;padding:0}nav svg{width:min(23px,
 .guide .intro{margin:4px 0 12px}
 .guide .choices{margin-bottom:8px}
 .guide form{margin-top:12px}
+
+.guide .salute,.welcomeG{font:600 15px/1.4 system-ui;color:#e3f9ff;overflow-wrap:anywhere;margin:0 0 12px}
+.welcomeG{display:block;text-align:left;width:100%;padding:10px 14px;border-radius:15px;background:linear-gradient(110deg,#0b3b73,#071d4c);border:1px solid #16628d;color:#81f6ff}
+.guide summary{cursor:pointer;padding:12px 0;color:#87e7ff;font-size:15px}
+.guide .forget{padding:10px 12px;border:1px solid #6383b3;border-radius:12px;font-size:14px}
+.guide details{padding-bottom:14px}
+@media(orientation:landscape) and (max-height:540px){.welcomeG{grid-column:1/-1;grid-row:1;margin:0;padding:5px 10px}main:has(.welcomeG) h1,main:has(.welcomeG) h2{grid-row:2}main:has(.welcomeG) .hero,main:has(.welcomeG) .cards{grid-row:3}}

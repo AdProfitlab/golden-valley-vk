@@ -285,21 +285,64 @@ const predict=(()=>{
   return [best(['valley','parcel','candy']),best(['branch','rank','save','bonus','friends','cash'])||best(['next','hello'])]
  }
 })()
+// Keep game choices and topics local. Never persist names or free text.
+const memoryKey=()=> 'grom_v1_'+valleySync.key
+const topics=['next','rank','branch','cash','bonus','friends','save']
+const validChoice=x=>Number.isInteger(x)&&x>=0&&x<=2
+function recall(){
+ try{
+  const m=JSON.parse(localStorage.getItem(memoryKey()))
+  if(m?.off)return {off:true}
+  return {choice:validChoice(m?.choice)?m.choice:null,played:validChoice(m?.played)?m.played:null,topic:topics.includes(m?.topic)?m.topic:'next'}
+ }catch{return {}}
+}
+function remember(fields,replace=false){
+ try{
+  const prev=replace?{}:recall()
+  if(!prev.off)localStorage.setItem(memoryKey(),JSON.stringify({...prev,...fields}))
+  return !prev.off
+ }catch{return false}
+}
+const playingNow=i=>remember({played:i,choice:i,topic:'next'})
+function greet(back){
+ const raw=window.Telegram?.WebApp?.initDataUnsafe?.user?.first_name
+ const name=typeof raw==='string'?Array.from(raw.trim()).slice(0,24).join(''):''
+ const h=new Date().getHours()
+ const hi=back?t('С возвращением','Welcome back'):h<5?t('Привет','Hi'):h<12?t('Доброе утро','Good morning'):h<18?t('Добрый день','Good afternoon'):t('Добрый вечер','Good evening')
+ return hi+(name?', '+name:'')+'!'
+}
+let returning=false
+
 function assistant(){
  const main=root.querySelector('main')
  const titles=[t('Долина','Valley'),t('ПВЗ','Parcels'),t('Конфеты','Candy')],ids=['valley','parcel','candy']
  const read=(id,k)=>{try{return JSON.parse(JSON.parse(localStorage[valleySync.key+'_'+id]||localStorage[valleySync.key+'_'+id+'_backup']||'{}').data[k])}catch{return null}}
  const v=gameState(),p=read('parcel','pvz.empire.v2'),c=read('candy','sweets')
- let selected=p?.phase==='work'?1:0
+ const mem=recall()
+ let selected=mem.choice??(p?.phase==='work'?1:0)
  const num=x=>Number.isSafeInteger(x)?x:0
  const facts=[t('В кошельке ','Wallet ')+num(v.cash)+' $',p?t('День ','Day ')+num(p.day)+' · '+num(p.cash)+' ₽':t('Первая смена','First shift'),c?t('Счёт ','Score ')+num(c.score):t('Первый ход','First move')]
  main.innerHTML=`<div class="guide"><button data-tab="0" class="return">‹ ${t('Мои игры','My games')}</button><div class="intro">${face}<div><strong>Grom</strong><div>${t('Игровой помощник','Game assistant')}</div></div></div>
- <div class="choices">${titles.map((x,i)=>'<button data-guide="'+i+'">'+x+'</button>').join('')}</div>
+ <div class="salute"></div><div class="choices">${titles.map((x,i)=>'<button data-guide="'+i+'">'+x+'</button>').join('')}</div>
  <div class="asked" hidden></div><section aria-live="polite"><b></b><p></p><button class="action"></button></section>
  <div class="suggest"></div>
  <form><input maxlength="180" autocomplete="off" aria-label="Grom" placeholder="${t('Задай вопрос об игре','Ask about a game')}"><button aria-label="${t('Отправить','Send')}">↑</button></form>
- <small>${t('Подсказки по сохранениям на этом устройстве. Вопросы остаются здесь.','Uses saves on this device. Questions stay on your device.')}</small></div>`
+ <small>${t('Подсказки по сохранениям на этом устройстве. Вопросы остаются здесь.','Uses saves on this device. Questions stay on your device.')}</small>
+ <details><summary>${t('Память Grom','Grom memory')}</summary><div class="settings"><small></small><button class="forget"></button></div></details></div>`
  const el=q=>main.querySelector(q)
+ const topicName={next:t('следующий шаг','next step'),branch:t('расширение сети','expansion'),cash:t('доход','income'),rank:t('рейтинг','rank'),save:t('сохранения','saves'),friends:t('друзья','friends'),bonus:t('бонус дня','daily gift')}
+ function welcome(){
+  const m=recall()
+  const line=m.choice!=null&&m.topic==='next'?[t('Продолжим в Долине? Я уже нашёл каску.','Back to the Valley? I found my hard hat.'),t('Вернёмся в ПВЗ? Сканер наготове.','Back to Parcels? Scanner ready.'),t('Снова в «Конфеты»? Я присмотрю за парами.','Back to Candy? I’ll look for pairs.')][m.choice]:m.choice!=null? t('В прошлый раз обсуждали','Last time we discussed')+' «'+titles[m.choice]+'» — '+topicName[m.topic]+'.':t('Я Grom. Давай найдём твой следующий ход.','I’m Grom. Let’s find your next move.')
+  el('.salute').textContent=greet(m.choice!=null)+' '+line
+  el('.settings small').textContent=m.off?t('Память отключена. Игровые сохранения на месте.','Memory is off. Game saves are intact.'):t('Запоминаю последнюю игру и тему на этом устройстве. Текст вопросов не сохраняю.','I remember the last game and topic here, never your question text.')
+  el('.forget').textContent=m.off?t('Включить память','Enable memory'):t('Забыть и отключить память','Forget and turn off memory')
+ }
+ el('.forget').onclick=()=>{
+  if(!remember(recall().off?{}:{off:true},true)){el('.settings small').textContent=t('Хранилище недоступно','Storage unavailable');return}
+  returning=false;selected=0;el('input').value='';answer();welcome()
+ }
+ welcome()
  function move(){
   if(!Array.isArray(c?.g)||c.g.length!==25)return t('Соедини две конфеты в верхнем ряду. Сделай ещё одну такую пару и объедини два леденца для первого заказа.','Merge two candies in the top row. Repeat and merge the two lollipops to fill the first order.')
   const at=i=>t('ряд ','row ')+(1+Math.floor(i/5))+t(', столбец ',', column ')+(1+i%5)
@@ -339,30 +382,42 @@ function assistant(){
   if(kind==='branch')text=branch()
   if(kind==='cash')text=[t('Отнеси алмазы к прилавку. После продажи пройди по зелёной площадке сбоку, чтобы деньги попали в кошелёк.','Bring diamonds to the counter. Collect cash from the green pad after the sale.'),t('Завершай смены без ошибок. Филиалы приносят доход автоматически. ','Complete shifts accurately. Branches earn automatically. ')+branch(),t('Собирай предмет из заказа покупателя. За него начисляются монеты.','Merge the item requested by the customer for coins.')][selected]
   if(kind==='unknown'||kind==='hello')text=(kind==='hello'?t('Привет! ','Hi! '):t('Не понял вопрос. ','I missed that. '))+t('Могу подсказать следующий ход, объяснить рейтинг или посчитать, сколько не хватает на филиал.','I can suggest a move, explain scores or calculate the cost of your next branch.')
+  if(question){
+   if(topics.includes(kind))remember({choice:selected,topic:kind})
+   el('.salute').hidden=true
+  }else el('.salute').hidden=false
+  if(kind==='hello')text=greet(false)+' '+[t('Кирку держи наготове. ','Keep your pickaxe handy. '),t('Посылки сами себя не выдадут. ','Parcels won’t deliver themselves. '),t('Я за сладкое. Особенно за удачные пары. ','I have a sweet spot for perfect pairs. ')][selected]+next()
+  if(kind==='thanks')text=t('Всегда пожалуйста! Если застрянешь, я рядом.','Any time! I’m here if you get stuck.')
+  if(kind==='memory'){
+   const m=recall()
+   text=m.off?t('Память отключена.','Memory is off.'):m.choice==null?t('Пока ничего не запомнил.','Nothing saved yet.'):t('Последняя тема — ','Last topic — ')+titles[m.choice]+' · '+topicName[m.topic]+'.'
+  }
   main.querySelectorAll('[data-guide]').forEach((b,i)=>b.setAttribute('aria-pressed',i===selected))
   el('.asked').hidden=!question;el('.asked').textContent=question
   el('section b').textContent=titles[selected]+' · '+facts[selected]
   el('section p').textContent=text
   el('.action').textContent=label
-  el('.action').onclick=e=>{e.stopPropagation();if(typeof action==='number'){if(action===1)game=ids[selected];select(action)}else{select(0);if(action==='play')$('play').click();else arcade.open(action,en)}}
+  el('.action').onclick=e=>{e.stopPropagation();if(typeof action==='number'){if(action===1)game=ids[selected];select(action)}else{playingNow(selected);select(0);if(action==='play')$('play').click();else arcade.open(action,en)}}
   const box=el('.suggest');box.replaceChildren()
   for(const [key,name] of [['next',t('Что дальше?','Next step')],selected===1?['branch',t('Новый ПВЗ','Next branch')]:['cash',t('Где деньги?','Earnings')],['rank',t('Как набрать очки?','How to score')]]){
    const b=document.createElement('button');b.textContent=name;b.onclick=()=>answer(key,name);box.append(b)
   }
  }
- main.querySelectorAll('[data-guide]').forEach((b,i)=>b.onclick=()=>{selected=i;answer()})
+ main.querySelectorAll('[data-guide]').forEach((b,i)=>b.onclick=()=>{selected=i;remember({choice:i,topic:'next'});answer();el('.salute').hidden=true})
  el('form').onsubmit=e=>{
   e.preventDefault()
   const input=el('input'),q=input.value.trim()
   if(!q)return
-  const [id,kind]=predict(q)
+  let [id,kind]=predict(q)
+  if(/^(спасибо|благодарю|thanks|thank you)[!. ]*$/i.test(q))kind='thanks'
+  if(/помнишь|запомнил|обсуждали|remember|last topic/i.test(q)){kind='memory';id=null}
   if(kind==='branch')selected=1
   else if(kind==='bonus')selected=0
   else if(id)selected=ids.indexOf(id)
   input.value='';input.blur();answer(kind||(id?'next':'unknown'),q)
   el('.asked').scrollIntoView({block:'nearest'})
  }
- answer()
+ answer(mem.topic||'next')
 }
 
 function render(){
@@ -390,6 +445,12 @@ function render(){
  ]
  if(tab===5)assistant();else root.querySelector('main').innerHTML=screens[tab]
  root.querySelector('nav').innerHTML=labels.map((v,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+icon(i)+v+'</button>').join('')
+ if(tab===0&&returning){
+  const note=document.createElement('button')
+  note.className='welcomeG';note.dataset.tab='5'
+  note.textContent=greet(true)+' '+t('Открыть совет Grom →','Ask Grom →')
+  root.querySelector('main h1').after(note)
+ }
  root.querySelector('.profile').ariaLabel=labels[4]
  rewardUI()
  if(tab===2||tab===3)perks.rewards()
@@ -428,16 +489,17 @@ async function share(copyOnly){
 }
 function init(cb){
  if(mounted)return
- mounted=true;notify=cb
- root.innerHTML='<link rel="stylesheet" href="catalog.css?v=grom1"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="grom" data-tab="5">'+face+'Grom</button><button class="profile avatar"  data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
+ mounted=true;notify=cb;returning=recall().choice!=null
+ root.innerHTML='<link rel="stylesheet" href="catalog.css?v=grom2"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="grom" data-tab="5">'+face+'Grom</button><button class="profile avatar"  data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
  home.append(container)
  home.classList.add('hub')
  home.setAttribute('aria-label','GromShift Games')
  home.oncancel=e=>{e.preventDefault();if(tab)select(0)}
  root.addEventListener('click',e=>{
    const b=e.target.closest('button');if(!b||b.closest('.guide')&&b.dataset.tab===undefined)return
-   if(b.dataset.tab!==undefined)return select(+b.dataset.tab)
+   if(b.dataset.tab!==undefined){if(b.dataset.tab==='5')returning=false;return select(+b.dataset.tab)}
    const id=b.dataset.action
+   if(['play','parcel','candy'].includes(id)){returning=false;playingNow(['play','parcel','candy'].indexOf(id))}
    if(b.dataset.game){game=b.dataset.game;render();return}
    if(id==='parcel'||id==='candy')return arcade.open(id,en)
    if(['order','cancelOrder','watch','reloadShop'].includes(id)||id?.startsWith('buy_')||id?.startsWith('use_'))return purchase(id,b)
