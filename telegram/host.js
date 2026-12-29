@@ -7,7 +7,7 @@
  window.GromShiftRewards={adFree:true}
  function sync(){
    const paused=hidden||document.hidden||host.ad
-   if(host.paused!==paused){host.paused=paused;host.onPause?.(paused)}
+   if(host.paused!==paused){host.paused=paused;host.onPause?.(paused);window.arcade?.pause(paused)}
  }
  document.addEventListener('visibilitychange',sync)
  function safe(){
@@ -43,22 +43,37 @@
    }else full.style.display='none'
  }
  function ready(){
-   loaded=true
+   loaded=true;el('tryAgain')?.remove()
    window.hub?.init(controls)
    new MutationObserver(controls).observe(document.body,{attributes:true,subtree:true,attributeFilter:["open"]})
    if(!app)return
-   app.ready()
    controls()
+ }
+ function failed(){
+   if(loaded||el('tryAgain'))return
+   const box=document.createElement('dialog'),btn=document.createElement('button')
+   box.id='tryAgain'
+   box.textContent=host.lang==='en'?'Could not load the games. Check your connection.':'Не удалось загрузить игры. Проверь подключение.'
+   btn.textContent=host.lang==='en'?'Retry':'Повторить'
+   btn.onclick=()=>location.reload()
+   box.oncancel=e=>e.preventDefault()
+   box.append(btn);document.body.append(box);box.showModal()
  }
  async function start(){
    if(started)return
    started=true;clearTimeout(timeout)
-   await window.valleySync.init(app,embedded)
+   if(app)try{app.ready()}catch{}
+   if(!window.arcade||!window.hub||!window.valleySync)return failed()
+   try{await window.valleySync.init(app,embedded)}catch{return failed()}
    const game=document.createElement('script')
    game.src='game.js?v=store1'
+   game.onerror=failed
+   const stalled=setTimeout(failed,18000)
+   game.onload=()=>{if(loaded)clearTimeout(stalled)}
    document.body.appendChild(game)
  }
  function connect(){
+   if(started)return
    const tg=window.Telegram?.WebApp
    if(!tg)return start()
    try{

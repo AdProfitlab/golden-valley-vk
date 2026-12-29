@@ -278,3 +278,12 @@ $('leaves').innerHTML=Array.from({length:13},(_,i)=>'<i style="left:'+(i%2?i*1.3
 if(!window.ygBuild)$('app').insertAdjacentHTML('beforeend','<button id="office" data-act="office">'+ico('clip')+'Кабинет</button>');
 motion.start();render();checkWin();
 for(const name of sheets){const bg=new Image();bg.src=name+'.webp'}
+
+window.gamePause=v=>{
+ window.ygPaused=v
+ if(v){sound.hush(true);ac?.suspend();document.querySelectorAll('video').forEach(el=>{if(!el.paused){el.dataset.suspended='1';el.pause()}})}
+ else {
+  if(s.sound)ac?.resume()
+  document.querySelectorAll('video[data-suspended]').forEach(el=>{delete el.dataset.suspended;el.play().catch(()=>{})})
+ }
+}

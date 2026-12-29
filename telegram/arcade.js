@@ -6,7 +6,7 @@ function session(game){
  const key=valleySync.key+'_'+game
  if(sessions.has(key))return sessions.get(key)
  const tg=window.Telegram?.WebApp,prefix='gs_'+game+'_',head=prefix+'head'
- const cloud=Number.isSafeInteger(tg?.initDataUnsafe?.user?.id)&&tg?.isVersionAtLeast?.('6.9')&&tg.CloudStorage
+ const cloud=key.endsWith("_"+tg?.initDataUnsafe?.user?.id+"_"+game)&&Number.isSafeInteger(tg?.initDataUnsafe?.user?.id)&&tg?.isVersionAtLeast?.('6.9')&&tg.CloudStorage
  let revision='',active=false,timer,dirty=false,writing=false,state='local',pending,rankTimer
  const status=v=>{state=v;if(current?.game===game)current.show(v)}
  const has=v=>v&&typeof v.data==='object'&&v.data&&Number.isFinite(v.savedAt)
@@ -121,6 +121,7 @@ async function push(){
 }
 function close(){
  if(!current)return
+ clearTimeout(current.timer)
  const {dialog,s}=current
  current=null
  dialog.close();dialog.remove();s.flush()
@@ -130,21 +131,51 @@ async function open(game,en){
  if(current||!games[game])return
  const s=session(game),dialog=document.createElement('dialog')
  dialog.id='arcade'
- dialog.innerHTML='<div><button type="button"></button><b></b><small></small></div><iframe hidden></iframe>'
+ dialog.innerHTML='<div><button type="button"></button><b></b><small></small></div><section aria-live="polite"><span></span><button hidden></button></section><iframe hidden></iframe>'
  const frame=dialog.querySelector('iframe'),back=dialog.querySelector('button')
  frame.title=dialog.querySelector('b').textContent=games[game][0]
  back.textContent=en?'‹ Games':'‹ Игры'
  back.onclick=close
  dialog.oncancel=e=>{e.preventDefault();close()}
  const show=state=>dialog.querySelector('small').textContent=({loading:'…',saved:'☁ ✓',pending:'☁ …',saving:'☁ …',ready:'☁',failed:'⚠',conflict:'☁ !'})[state]||(en?'Local':'Локально')
- current={game,dialog,s,show}
+ const notice=dialog.querySelector('section'),label=notice.querySelector('span'),retry=notice.querySelector('button')
+ label.textContent=en?'Loading…':'Загрузка…'
+ retry.textContent=en?'Try again':'Попробовать снова'
+ current={game,dialog,s,show,frame}
  document.body.append(dialog);dialog.showModal();show('loading')
  await s.ready()
  if(current?.dialog!==dialog)return
  show(s.state)
- frame.src=game+'/index.html?v=arc2'
- frame.hidden=false
+ const fail=()=>{
+  if(current?.dialog!==dialog||!frame.hidden)return
+  label.textContent=en?'Unable to load the game.':'Не удалось загрузить игру.'
+  retry.hidden=false
+ }
+ function start(){
+  clearTimeout(current.timer)
+  current.timer=setTimeout(fail,15000)
+  retry.hidden=true
+  label.textContent=en?'Loading…':'Загрузка…'
+  frame.src=game+'/index.html?v=launch1'
+ }
+ retry.onclick=start
+ frame.onerror=fail
+ frame.onload=()=>{
+  if(current?.dialog!==dialog)return
+  try{
+   if(!frame.contentWindow.gamePause)return fail()
+   clearTimeout(current.timer)
+   frame.hidden=false;notice.hidden=true
+   pause(portal.paused)
+  }catch{fail()}
+ }
+ start()
+}
+function pause(v){
+ if(!current)return
+ if(v)current.s.flush()
+ try{current.frame.contentWindow.gamePause?.(v)}catch{}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)current?.s.flush()})
-window.arcade={open,close,get active(){return !!current},get storage(){return current?.s.storage},started:g=>session(g).started(),rank:g=>session(g).rank()}
+window.arcade={open,close,pause,get active(){return !!current},get storage(){return current?.s.storage},started:g=>session(g).started(),rank:g=>session(g).rank()}
 })()
