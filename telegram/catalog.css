@@ -68,3 +68,10 @@ header{width:min(215px,31cqw)}nav button{gap:0;padding:0}nav svg{width:min(23px,
 .link{padding:18px 4px 2px}
 .prizes .action:disabled{opacity:.6}
 @media(orientation:landscape) and (max-height:540px){#giftBtn{padding:3px 7px;font-size:13px}.prizes{padding:12px}}
+.market{overflow-wrap:anywhere}
+.market .deal{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(110deg,#0d4672,#082456);border:1px solid #2f86ae;width:100%;padding:12px 14px;border-radius:14px;margin:8px auto;font-size:18px;color:#75fbff;font-weight:800}
+.deal span:last-child{color:#ffda5d}
+.deal:disabled{opacity:.74;cursor:default}
+#purchaseStatus:not(:empty){background:#093974;color:#8afafa;padding:10px;border-radius:12px;margin:4px 0 12px;font-size:16px}
+.market summary{cursor:pointer;margin:14px auto;font-size:16px}
+.adrow{border-top:1px solid #27518d;margin-top:15px}

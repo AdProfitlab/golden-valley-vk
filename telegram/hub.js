@@ -139,6 +139,114 @@ setInterval(()=>{
  if(perks.reset&&Date.now()>=perks.reset&&Date.now()>nextCheck){nextCheck=Date.now()+30000;perks.rewards()}
 },1000)
 
+const storeURL='https://gromshift-valley-ranks.nutmegbeach4.chatgpt.site/v1/store'
+const shopBot=()=>window.Telegram?.WebApp
+let market,busy=false,message='',adController
+const shopNote=msg=>{
+ message=msg
+ const node=root.querySelector('#purchaseStatus')
+ if(node)node.textContent=msg
+}
+async function callShop(action,fields={}){
+ const c=new AbortController(),timeout=setTimeout(()=>c.abort(),10000)
+ try{
+  const res=await fetch(storeURL,{method:'POST',body:JSON.stringify({auth:shopBot()?.initData,action,...fields}),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:c.signal})
+  if(!res.ok)throw Error(String(res.status))
+  return await res.json()
+ }finally{clearTimeout(timeout)}
+}
+function paintStore(){
+ const node=root.querySelector('#store')
+ if(!node)return
+ const d=market
+ if(!d){
+  node.innerHTML=message?button('reloadShop',t('Обновить магазин','Refresh shop')):''
+  return
+ }
+ const enabled=d.enabled&&typeof shopBot()?.openInvoice==='function'
+ const minutes=n=>n+t(' мин',' min')
+ const offer=o=>'<button class="deal" data-action="order" data-min="'+o.minutes+'" '+(!enabled||busy?'disabled':'')+'><span>×2 · '+minutes(o.minutes)+'</span><span>★ '+o.stars+'</span></button>'
+ const vouchers=d.available.map(o=>button('use_'+o.id,t('Включить ×2 на ','Activate 2× for ')+minutes(o.minutes))).join('')
+ node.innerHTML=`
+ ${vouchers?'<h3>'+t('Купленные ускорения','Your boosts')+'</h3>'+vouchers+'<p class="note">'+t('После включения время идёт и вне игры.','Time runs even outside the game after activation.')+'</p>':''}
+ <h2>Telegram Stars</h2>
+ <p>${t('Удвой производство в долине. После оплаты включи ускорение здесь, когда будешь готов играть.','Double production in the valley. After payment, activate here when ready to play.')}</p>
+ ${d.offers.map(offer).join('')}
+ <p class="note">${enabled?t('Разовая покупка. Подтверждение в Telegram.','One-time purchase. Confirm in Telegram.'):t('Предпросмотр · покупки пока недоступны','Preview · purchases are unavailable')}</p>
+ <div id="confirm"></div>
+ ${d.history.length?'<details><summary>'+t('Последние покупки','Recent orders')+'</summary>'+d.history.map(o=>'<p class="note">'+minutes(o.minutes)+' · ★ '+o.stars+' · '+(o.refunded?t('Возврат','Refunded'):o.used?t('Активировано','Activated'):t('Доступно','Available'))+'<br>'+o.id+'</p>').join('')+'</details>':''}
+ ${d.support?'<p id="paycontact" class="note"></p>':''}
+ ${d.block?'<div class="adrow">'+button('watch',t('Смотреть рекламу · ×2 на 3 мин','Watch an ad · 2× for 3 min'))+'<p class="note">'+t('По желанию. Досмотри ролик до конца. Один бонус в 15 минут.','Optional. Finish watching to earn the reward once per 15 minutes.')+'</p></div>':''}
+ <button class="link" data-action="reloadShop">${t('Обновить покупки','Refresh orders')}</button>`
+ if(d.support)node.querySelector('#paycontact').textContent=t('Поддержка и возвраты · ','Support and refunds · ')+d.support
+ for(const b of node.querySelectorAll('button'))if(busy)b.disabled=true
+}
+async function loadShop(){
+ if(!perks.enabled||busy)return
+ try{market=await callShop('list');paintStore()}
+ catch{if(!market)shopNote(t('Магазин временно недоступен.','Shop temporarily unavailable.'));paintStore()}
+}
+function confirmOrder(o){
+ const node=root.querySelector('#confirm')
+ node.innerHTML='<p>'+t('Производство ×2 на ','Production 2× for ')+o.minutes+t(' мин за ',' min for ')+o.stars+' ★. '+t('После активации таймер идёт даже вне игры. Разовая покупка. По вопросам возврата — /paysupport.','Time runs after activation, including offline. One-time purchase. Refunds via /paysupport.')+'</p>'+button('buy_'+o.minutes,t('Принимаю условия · к оплате','Agree and continue'))+button('cancelOrder',t('Отмена','Cancel'))
+ node.scrollIntoView({block:'nearest'})
+}
+async function invoice(o){
+ const data=await callShop('invoice',{...o,accept:true})
+ if(!/^https:\/\/t\.me\/(\$|invoice\/)[\w-]+$/.test(data.link))throw Error('link')
+ const result=await new Promise(resolve=>shopBot().openInvoice(data.link,resolve))
+ if(result==='cancelled'||result==='failed')return shopNote(t('Оплата не завершена.','Payment not completed.'))
+ shopNote(t('Ожидаем подтверждения Telegram…','Waiting for Telegram…'))
+ for(let i=0;i<5;i++){
+  market=await callShop('list')
+  if(market.available.some(item=>item.id===data.id))return shopNote(t('Оплата подтверждена. Ускорение готово к запуску.','Payment confirmed. Activate when ready.'))
+  await new Promise(r=>setTimeout(r,1200))
+ }
+ shopNote(t('Заказ обрабатывается. Обнови покупки позже.','Processing. Refresh orders later.'))
+}
+async function watch(){
+ if(!market.block||!window.adBonus)return
+ if(!window.adBonus.ready())return shopNote(t('Бонус пока на перерыве. Попробуй позже.','On cooldown. Try again later.'))
+ if(!window.Adsgram)await new Promise((resolve,reject)=>{
+  const s=document.createElement('script'),timeout=setTimeout(()=>reject(Error('timeout')),8000)
+  s.src='https://sad.adsgram.ai/js/sad.min.js'
+  s.onload=()=>{clearTimeout(timeout);resolve()}
+  s.onerror=()=>{clearTimeout(timeout);reject(Error('ad'))}
+  document.head.append(s)
+ })
+ adController??=window.Adsgram.init({blockId:market.block})
+ if(tab!==3||!home.open)return
+ window.portal.ad=true;window.portal.sync();home.close()
+ try{
+  const result=await adController.show()
+  if(!result?.done||!window.adBonus.grant())throw Error('ad')
+  shopNote(t('Начислено 3 минуты ×2.','Added 3 minutes of 2× production.'))
+ }finally{
+  await new Promise(resolve=>setTimeout(resolve,100))
+  window.portal.ad=false;window.portal.sync()
+  if(!home.open)home.showModal()
+  queueMicrotask(()=>select(3))
+ }
+}
+async function purchase(id,b){
+ if(busy)return
+ if(id==='reloadShop'){message='';shopNote('');return loadShop()}
+ if(!market)return
+ if(id==='cancelOrder')return paintStore()
+ if(id==='order')return confirmOrder(market.offers.find(o=>o.minutes===Number(b.dataset.min)))
+ busy=true;shopNote(t('Подождите…','Please wait…'));paintStore()
+ try{
+  if(id==='watch')await watch()
+  else if(id.startsWith('buy_'))await invoice(market.offers.find(o=>o.minutes===Number(id.slice(4))))
+  else if(id.startsWith('use_')){
+   market=await callShop('activate',{id:id.slice(4)})
+   await perks.rewards()
+   shopNote(perks.error?t('Перезапусти игру для проверки таймера.','Reopen to check the timer.'):market.activated?t('Ускорение включено!','Boost activated!'):t('Этот заказ уже обработан.','Order already processed.'))
+  }
+ }catch{shopNote(id==='watch'?t('Ролик недоступен или закрыт раньше времени.','Ad unavailable or closed early.'):t('Не удалось проверить заказ. Обнови покупки перед повтором.','Refresh orders before trying again.'))}
+ finally{busy=false;paintStore()}
+}
+
 function render(){
  en=document.documentElement.lang.startsWith('en')
  const s=gameState(), user=window.Telegram?.WebApp?.initDataUnsafe?.user
@@ -159,7 +267,7 @@ function render(){
  <article><div style="${sprite(956,814,275,202)}"></div><b>${t('От конфеты до ракеты','From Candy to Rocket')}</b></article></div>`,
  `<h1>${labels[1]}</h1><section class="rank"><h2>${t('Золотая долина · Топ-20','Golden Valley · Top 20')}</h2><p>${t('По одному очку за каждое строительство, улучшение или этап.','One point per build, upgrade or stage.')}</p><div id="board" aria-live="polite"></div>${action('refresh',t('Обновить','Refresh'))}</section><section><h2>${t('Уровень ','Level ')+level}</h2><p>${xp%100} / 100 XP</p>${action('awards',t('Достижения','Achievements'))}</section>`,
  `<h1>${labels[2]}</h1><section class="prizes">${icon(2)}<h2>${t('Пригласи друзей','Invite friends')}</h2><div id="timer" hidden></div><div id="gifts"></div></section>`,
- `<h1>${labels[3]}</h1><section class="prizes"><h2>${t('Бонус дня','Daily gift')}</h2><div id="timer" hidden></div><div id="gifts"></div></section><section>${icon(3)}<h2>${t('Бонусы и костюмы','Rewards & outfits')}</h2><p>${t('Забирай бесплатные бонусы и открывай костюмы за уровни в «Золотой долине».','Claim free rewards and unlock outfits by leveling up in Golden Valley.')}</p>${action('openExtras',t('Посмотреть','View rewards'))}</section>`,
+ `<h1>${labels[3]}</h1><section class="prizes"><h2>${t('Бонус дня','Daily gift')}</h2><div id="timer" hidden></div><div id="gifts"></div></section>${perks.enabled?'<section class="prizes market"><div id="purchaseStatus" aria-live="polite"></div><div id="store"></div></section>':''}<section>${icon(3)}<h2>${t('Бонусы и костюмы','Rewards & outfits')}</h2><p>${t('Забирай бесплатные бонусы и открывай костюмы за уровни в «Золотой долине».','Claim free rewards and unlock outfits by leveling up in Golden Valley.')}</p>${action('openExtras',t('Посмотреть','View rewards'))}</section>`,
  `<h1>${labels[4]}</h1><section><div class="avatar" style="${sprite(1130,22,90,90)}"></div><h2 id="name"></h2><p id="stats"></p>${action('awards',t('Достижения','Achievements'))}${action('learn',t('Как играть','How to play'))}${action('lang','Русский / English')}</section><p id="cloud" aria-live="polite"></p>${action("sync","")}`
  ]
  root.querySelector('main').innerHTML=screens[tab]
@@ -167,6 +275,7 @@ function render(){
  root.querySelector('.profile').ariaLabel=labels[4]
  rewardUI()
  if(tab===2||tab===3)perks.rewards()
+ if(tab===3&&perks.enabled){shopNote(message);paintStore();loadShop()}
  if(tab===1)board()
  if(tab===4){
   showCloud()
@@ -202,7 +311,7 @@ async function share(copyOnly){
 function init(cb){
  if(mounted)return
  mounted=true;notify=cb
- root.innerHTML='<link rel="stylesheet" href="catalog.css?v=gifts1"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="profile avatar" data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
+ root.innerHTML='<link rel="stylesheet" href="catalog.css?v=store1"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="profile avatar" data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
  home.append(container)
  home.classList.add('hub')
  home.setAttribute('aria-label','GromShift Games')
@@ -211,6 +320,7 @@ function init(cb){
    const b=e.target.closest('button');if(!b)return
    if(b.dataset.tab!==undefined)return select(+b.dataset.tab)
    const id=b.dataset.action
+   if(['order','cancelOrder','watch','reloadShop'].includes(id)||id?.startsWith('buy_')||id?.startsWith('use_'))return purchase(id,b)
    if(id==='sync')return valleySync.save()
    if(id==='refresh')return board()
    if(id==='share'||id==='copy')return share(id==='copy')

@@ -6,7 +6,7 @@
  const host=window.portal={lang:navigator.language.startsWith('en')?'en':'ru',status:'browser',ad:false,paused:document.hidden,sync,ready}
  window.GromShiftRewards={adFree:true}
  function sync(){
-   const paused=hidden||document.hidden
+   const paused=hidden||document.hidden||host.ad
    if(host.paused!==paused){host.paused=paused;host.onPause?.(paused)}
  }
  document.addEventListener('visibilitychange',sync)
@@ -17,6 +17,7 @@
    }
  }
  function back(){
+   if(host.ad)return
    if(el("home").open&&!document.querySelector("dialog[open]:not(#home)")&&window.hub?.back())return
    const d=document.querySelector('dialog[open]:not(#home)')
    if(d){
@@ -53,7 +54,7 @@
    started=true;clearTimeout(timeout)
    await window.valleySync.init(app,embedded)
    const game=document.createElement('script')
-   game.src='game.js?v=gifts1'
+   game.src='game.js?v=store1'
    document.body.appendChild(game)
  }
  function connect(){
