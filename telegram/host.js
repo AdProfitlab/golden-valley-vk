@@ -17,6 +17,7 @@
    }
  }
  function back(){
+   if(el("home").open&&!document.querySelector("dialog[open]:not(#home)")&&window.hub?.back())return
    const d=document.querySelector('dialog[open]:not(#home)')
    if(d){
      const action={journal:'journalBack',menu:'go',atlas:'back',rates:'done'}[d.id]
@@ -28,7 +29,7 @@
    if(!app||!loaded)return
    if(app.isVersionAtLeast('6.1')){
      const home=el('home').open&&!document.querySelector('dialog[open]:not(#home)')
-     if(home)app.BackButton.hide()
+     if(home&&!window.hub?.nested())app.BackButton.hide()
      else app.BackButton.show()
    }
    const full=el('full')
@@ -41,10 +42,11 @@
  }
  function ready(){
    loaded=true
+   window.hub?.init(controls)
+   new MutationObserver(controls).observe(document.body,{attributes:true,subtree:true,attributeFilter:["open"]})
    if(!app)return
    app.ready()
    controls()
-   new MutationObserver(controls).observe(document.body,{attributes:true,subtree:true,attributeFilter:['open']})
  }
  function start(){
    if(started)return
@@ -71,7 +73,7 @@
      }
      tg.onEvent('viewportChanged',safe)
      safe();tg.expand()
-     if(loaded)ready()
+     if(loaded){tg.ready();controls();window.hub?.refresh()}
    }catch(e){app=null;host.status='browser'}
    start()
  }
