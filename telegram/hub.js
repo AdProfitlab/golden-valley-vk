@@ -102,6 +102,7 @@ function ticks(){
  if(wait)wait.textContent=t('Следующий бонус через ','Next bonus in ')+clock(Math.max(0,Math.ceil((perks.reset-Date.now())/1000)))
 }
 function rewardUI(){
+ bell31()
  const box=root.querySelector('#gifts'),pill=root.querySelector('#giftBtn'),d=perks.info
  if(pill){
   pill.hidden=!perks.enabled
@@ -116,7 +117,7 @@ function rewardUI(){
   box.innerHTML='<p>'+ (perks.error==='401'?t('Открой игру заново из Telegram.','Reopen from Telegram.'):t('Нет связи с сервером.','Cannot reach the server.'))+'</p>'+button('status',t('Обновить','Refresh'))
  }else if(!d)box.textContent=t('Проверяем бонусы…','Checking rewards…')
  else if(tab===2){
-  box.innerHTML=`<p>${t('Пригласи нового игрока. Когда он наберёт 3 очка в рейтинге, вы оба получите по 5 минут производства ×2.','Invite a new player. When they reach 3 points, you both get 5 minutes of 2× production.')}</p>
+  box.innerHTML=`<p>${t('Пригласи нового игрока. Когда он наберёт 3 очка в «Золотой долине», вы оба получите по 5 минут производства ×2.','Invite a new player. When they reach 3 points in Golden Valley, you both get 5 minutes of 2× production.')}</p>
   <div class="pair"><div>${d.joined}<small>${t('Пришли','Joined')}</small></div><div>${d.qualified}<small>${t('Набрали 3 очка','Reached 3 points')}</small></div></div>
   ${d.invited?'<p class="mine">'+t('Твой прогресс по приглашению','Your referral progress')+' · '+Math.min(3,d.best)+'/3</p>':''}
   ${d.pending?button('friends',t('Забрать ×2 на ','Claim 2× for ')+5*d.pending+t(' мин',' min'))+'<p class="note">'+bonus+'</p>':''}
@@ -612,7 +613,7 @@ function updateClub(action='status',params={}){
   try{
    const data=await clubCall(action,params)
    if(!Number.isSafeInteger(data.xp)||!Number.isSafeInteger(data.coins))throw Error()
-   const oldLevel=member&&clubLevel();member=data;clubError=''
+   const oldLevel=member&&clubLevel();if(!data.prizes&&member&&member.week===data.week)data.prizes=member.prizes;member=data;clubError=''
    if(data.prize)clubNotice='+'+data.prize+' G-Coins'+(data.prizeXP?' · +'+data.prizeXP+' XP':'')
    if(oldLevel&&clubLevel()>oldLevel)clubNotice=(data.prize?clubNotice+' · ':'')+t('Новый уровень ','Level up! ')+clubLevel()+' ★'
    if(action==='claim'&&!data.prize)clubNotice=t('Прогресс обновлён','Progress refreshed')
@@ -687,7 +688,35 @@ function honors(d){
  return {daily,weekly,medals,xp,n:list.filter(ready).length}
 }
 
+function alerts31(){
+ const d=member,r=[],f=perks.info
+ if(!perks.enabled)return r
+ for(const x of d?.prizes||[])r.push(['result'+x.lane,(clubGames()[x.lane]||t('Общий кубок','Overall cup'))+' · +'+x.amount+' G-Coins'])
+ if(f?.pending)r.push(['friends',t('Друзья · ×2 на ','Friends · 2× for ')+5*f.pending+t(' мин',' min')])
+ if(d?.invitations?.some(x=>!x.claimed&&d.activeFriends>=x.target))r.push(['friends',t('Награда за друзей','Invitation reward')])
+ if(d&&(!d.chest&&d.done>=2||!d.weekly&&d.total>=7))r.push(['goals',t('Открой сундук','Open your chest')])
+ if(d?.awards?.some(x=>!x.period&&!x.claimed&&x.value>=x.target))r.push(['style',t('Забери награды клуба','Collect club rewards')])
+ if(d?.awards?.some(x=>x.period&&!x.claimed&&x.value>=x.target))r.push(['goals',t('Награда за задания','Quest reward')])
+ if(f&&!f.claimed)r.push(['gift',t('Доступен бонус дня','Daily gift ready')])
+ return r
+}
+function bell31(){
+ const b=root.querySelector('#bell31'),box=root.querySelector('#inbox31'),items=alerts31()
+ if(b){
+  b.hidden=!perks.enabled
+  b.setAttribute('aria-label',t('Уведомления','Notifications')+' · '+items.length)
+  b.querySelector('b').textContent=items.length||''
+ }
+ if(box)box.innerHTML=items.map(([id,msg])=>clubButton(id,msg+' ›')).join('')||'<p>'+t('Пока нет новых наград','No new rewards yet')+'</p>'
+}
 function paintClub(){
+ bell31()
+ const friends=root.querySelector('#friends31')
+ if(friends&&member?.invitations){friends.hidden=false
+  const n=member.activeFriends
+  friends.innerHTML='<h2>'+t('Вернулись в игру','Returning friends')+' · '+n+'</h2><p>'+t('Друг засчитывается, когда выполнит хотя бы одно задание дня в два разных дня по UTC. Подходит любая игра. Каждую награду можно получить один раз.','Friends count after completing a daily quest on two different UTC days in any game. Claim each milestone once.')+'</p>'+member.invitations.map(x=>clubButton('invite'+x.target,(x.claimed?'✓ ':n>=x.target?t('Забрать ','Claim '):'')+Math.min(n,x.target)+'/'+x.target+' · '+coin(x.amount),x.claimed||n<x.target)).join('')+'<p role="status">'+(clubError||clubNotice)+'</p>'
+ }
+
  for(const a of root.querySelectorAll('.avatar:not(.mark22):not(#club .avatar)'))a.dataset.ring=member?.frame||0
  const idCard=root.querySelector('#myID22')
  if(idCard&&member?.titles){idCard.innerHTML=card22(member);idCard.classList.toggle('plusID25',member.plusUntil*1000>Date.now())}
@@ -741,7 +770,7 @@ function cup22(){
  const friends=season==='circle',overall=lane===-1
  const tabs=(keys,names,current)=>'<div class="choices">'+keys.map((x,i)=>'<button data-club="'+x+'" aria-pressed="'+(current===x)+'">'+names[i]+'</button>').join('')+'</div>'
  return '<section class="league22"><h2>'+t('Турнир недели','Weekly cup')+'</h2>'+tabs(['week','previous','circle'],en?['Now','Last week','Friends']:['Сейчас','Итоги','Друзья'],season)+(friends?'':tabs(['lane-1','lane0','lane1','lane2'],en?['All','Valley','Parcels','Candy']:['Общий','Долина','ПВЗ','Конфеты'],'lane'+lane))+
- (friends?'':overall?'<div class="prizes22">'+[50,30,15].map((c,i)=>'<div>'+['🥇','🥈','🥉'][i]+' '+coin(c)+'</div>').join('')+'</div><p>'+t('За задание дня — 1 очко, максимум 21. При равенстве приз одинаковый. Забери его в «Итогах» в течение следующей недели.','1 point per daily quest, up to 21. Ties earn equal prizes. Claim under Last week during the following week.')+'</p>':'<p>'+t('Играй 30 секунд в день. До 7 очков за неделю. Призы выдаются только в общем зачёте.','Play for 30 seconds daily. Up to 7 points per week. Prizes are for the overall cup only.')+'</p>')+'<div id="cup" aria-live="polite"></div></section>'
+ (friends?'':'<div class="prizes22">'+(overall?[50,30,15]:[15,10,5]).map((c,i)=>'<div>'+['🥇','🥈','🥉'][i]+' '+coin(c)+'</div>').join('')+'</div><p>'+(overall?t('1 очко за каждое задание дня, до 21 за неделю.','1 point per daily quest, up to 21 per week.'):t('Играй 30 секунд в день. До 7 очков за неделю.','Play 30 seconds daily for up to 7 points per week.'))+' '+t('При равенстве очков приз одинаковый. Забери призы в «Итогах» на следующей неделе до понедельника, 00:00 UTC.','Ties earn equal prizes. Claim under Last week before the following Monday at 00:00 UTC.')+'</p>')+'<div id="cup" aria-live="polite"></div></section>'
 }
 async function paintCup(){
  const target=root.querySelector('#cup'),mode=season
@@ -756,7 +785,7 @@ async function paintCup(){
    let info=mine?'#'+mine.place+' '+t('из ','of ')+(players||rows.length)+' · '+mine.score+'/'+(overall?21:7):mode==='week'?t('Выполни задание, чтобы попасть в зачёт','Complete a quest to enter'):t('Ты не участвовал','You didn’t participate')
    if(mode==='week'&&mine&&mine.place>1)info+=t(' · до лидера ',' · behind leader ')+(rows[0].score-mine.score)
    const note=document.createElement('div');note.className='my22';note.textContent=info;target.append(note)
-   if(mode==='previous'&&prize&&mine)target.insertAdjacentHTML('beforeend',clubButton('podium_'+start+'_'+mine.place,(claimed?t('✓ Получено ','✓ Claimed '):t('Забрать приз ','Claim prize '))+coin(prize),claimed))
+   if(mode==='previous'&&prize&&mine)target.insertAdjacentHTML('beforeend',clubButton('podium_'+start+'_'+mine.place+'_'+lane,(claimed?t('✓ Получено ','✓ Claimed '):t('Забрать приз ','Claim prize '))+coin(prize),claimed))
    if(mode==='week'&&!mine)target.insertAdjacentHTML('beforeend',overall?clubButton('goals',t('К заданиям','Go to quests')):'<button class="clubBtn" data-action="'+clubIds[lane]+'">'+t('Играть','Play')+'</button>')
   }
   if(!rows.length)target.append(document.createElement('br'),t('Пока нет результатов','No results yet'))
@@ -772,15 +801,18 @@ async function paintCup(){
 const rewardAds=new Map()
 async function clubClick(key){
  if(clubBusy)return
+ if(key==='friends'||key==='gift'){clubNotice='';select(key==='friends'?2:3);return}
+ if(key.startsWith('result')){lane=Number(key.slice(6));season='previous';clubView='cup';clubNotice='';select(6);return}
  if(key.startsWith('lane')){lane=Number(key.slice(4));paintClub();return}
  if(['week','circle','previous'].includes(key)){season=key;clubView='cup';select(6);return}
  if(['goals','cup','style','wardrobe'].includes(key)){clubNotice='';clubView=key;select(6);return}
  clubBusy=true;clubNotice='';clubError=''
  const wheel=root.querySelector('.wheel')
  try{
-  if(key.startsWith('podium_')){
-   const [,period,place]=key.split('_')
-   await updateClub('podium',{period:Number(period),place:Number(place)})
+  if(key.startsWith('invite'))await updateClub('inviteGift',{target:Number(key.slice(6))})
+  else if(key.startsWith('podium_')){
+   const [,period,place,track]=key.split('_')
+   await updateClub('podium',{period:Number(period),place:Number(place),lane:Number(track)})
   }else if(key.startsWith('badge')||key.startsWith('emblem')){
    const badge=key.startsWith('badge')?Number(key.slice(5)):member.badge
    const emblem=key.startsWith('emblem')?Number(key.slice(6)):member.emblem
@@ -834,10 +866,11 @@ function render(){
  <div class="cards"><button data-action="parcel"><div style="${sprite(651,814,277,227)}"></div><b>${t('Империя ПВЗ','Parcel Pickup Empire')}</b><strong>▶ ${arcade.started('parcel')?t('Продолжить','Continue'):t('Играть','Play')}</strong></button>
  <button data-action="candy"><div style="${sprite(956,814,275,202)}"></div><b>${t('От конфеты до ракеты','From Candy to Rocket')}</b><strong>▶ ${arcade.started('candy')?t('Продолжить','Continue'):t('Играть','Play')}</strong></button></div>`,
  `<h1>${labels[1]}</h1><button class="clubNav" data-club="week">${t('🏆 Турнир недели','🏆 Weekly cup')} ›</button><section class="rank"><div class="choices">${['valley','parcel','candy'].map((g,i)=>'<button aria-pressed="'+(g===game)+'" data-game="'+g+'">'+[t('Долина','Valley'),t('ПВЗ','Parcels'),t('Конфеты','Candy')][i]+'</button>').join('')}</div><h2>${game==='parcel'?t('Империя ПВЗ','Parcel Pickup Empire'):game==='candy'?t('От конфеты до ракеты','From Candy to Rocket'):t('Золотая долина','Golden Valley')} · ${t('Топ','Top')} 20</h2><p>${game==='parcel'?t('Правильные операции за завершённые смены','Correct tasks in completed shifts'):game==='candy'?t('Лучший счёт за объединения и заказы','Best score for merges and orders'):t('Строительство, улучшения и этапы','Builds, upgrades and stages')}</p><div id="board" aria-live="polite"></div>${action('refresh',t('Обновить','Refresh'))}</section><section ${game==='valley'?'':'hidden'}><h2>${t('Уровень ','Level ')+level}</h2><p>${xp%100} / 100 XP</p>${action('awards',t('Достижения','Achievements'))}</section>`,
- `<h1>${labels[2]}</h1><button class="clubNav" data-club="circle">${t('Рейтинг друзей','Friends leaderboard')} ›</button><section class="prizes">${icon(2)}<h2>${t('Пригласи друзей','Invite friends')}</h2><div id="timer" hidden></div><div id="gifts"></div></section>`,
+ `<h1>${labels[2]}</h1><button class="clubNav" data-club="circle">${t('Рейтинг друзей','Friends leaderboard')} ›</button><section class="prizes">${icon(2)}<h2>${t('Пригласи друзей','Invite friends')}</h2><div id="timer" hidden></div><div id="gifts"></div></section><section id="friends31" hidden></section>`,
  `<h1>${labels[3]}</h1><section class="prizes"><h2>${t('Бонус дня','Daily gift')}</h2><div id="timer" hidden></div><div id="gifts"></div></section>${perks.enabled?'<section class="prizes market"><div id="purchaseStatus" aria-live="polite"></div><div id="store"></div></section>':''}<section>${icon(3)}<h2>${t('Бонусы и костюмы','Rewards & outfits')}</h2><p>${t('Забирай бесплатные бонусы и открывай костюмы за уровни в «Золотой долине».','Claim free rewards and unlock outfits by leveling up in Golden Valley.')}</p>${action('openExtras',t('Посмотреть','View rewards'))}</section>`,
  `<h1>${labels[4]}</h1><button id="clubBar" data-club="goals"></button><button class="clubNav" data-club="wardrobe">${t('Мой стиль','My style')} ›</button><button class="clubNav" data-club="style">${t('Достижения клуба','Club achievements')} ›</button><section><div class="avatar" style="${sprite(1130,22,90,90)}"></div><h2 id="name"></h2><div id="myID22"></div><p id="stats"></p>${action('awards',t('Достижения','Achievements'))}${action('learn',t('Как играть','How to play'))}${action('lang',t('Язык · English','Language · Русский'))}</section><p id="cloud" aria-live="polite"></p>${action("sync","")}`
  ]
+ screens[7]='<button class="clubNav" data-tab="0">‹ '+t('Мои игры','Games')+'</button><h1>'+t('Уведомления','Notifications')+'</h1><section id="inbox31"></section>'
  screens[6]='<button class="clubNav" data-tab="0">‹ '+t('Мои игры','Games')+'</button><h1>'+t('Клуб GromShift','GromShift Club')+'</h1><div id="club"></div>'
  if(tab===5)assistant();else root.querySelector('main').innerHTML=screens[tab]
  root.querySelector('nav').innerHTML=labels.map((v,i)=>'<button data-tab="'+i+'" aria-pressed="'+(i===tab)+'">'+icon(i)+v+'</button>').join('')
@@ -850,7 +883,7 @@ function render(){
  paintClub()
  root.querySelector('.profile').ariaLabel=labels[4]
  rewardUI()
- if(tab===2||tab===3)perks.rewards()
+ if([2,3,7].includes(tab))perks.rewards();if(tab===7||tab===2)updateClub()
  if(tab===3&&perks.enabled){shopNote(message);paintStore();loadShop()}
  if(tab===1)board()
  if(tab===4){
@@ -887,7 +920,7 @@ async function share(copyOnly){
 function init(cb){
  if(mounted)return
  mounted=true;notify=cb;returning=recall().choice!=null
- root.innerHTML='<link rel="stylesheet" href="catalog.css?v=club27"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="grom" data-tab="5">'+face+'Grom</button><button class="profile avatar"  data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
+ root.innerHTML='<link rel="stylesheet" href="catalog.css?v=club31"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="grom" data-tab="5">'+face+'Grom</button><button hidden id="bell31" data-tab="7"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11a7 7 0 0 1 14 0v3l2 4H3l2-4zM10 21h4M12 2v2"/></svg><b></b></button><button class="profile avatar"  data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
  home.append(container)
  home.classList.add('hub')
  home.setAttribute('aria-label','GromShift Games')

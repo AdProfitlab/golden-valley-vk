@@ -217,3 +217,8 @@ main:has(.hero) .welcomeG{grid-row:4}
 #club .bonus27 .clubBtn{display:flex;justify-content:space-between;flex-wrap:wrap;border-color:#158d9e;background:linear-gradient(115deg,#103471,#054a60);gap:6px}
 #club .bonus27 .clubBtn b{color:#ffda58;font-size:14px}
 #club .bonus27 .clubBtn:disabled b{color:#76ffed}
+
+header:has(#bell31:not([hidden])) .brand{width:44%;flex-shrink:1}
+#bell31:not([hidden]){position:relative;display:grid;place-items:center;color:#87faff;background:#102958;border:1px solid #2a618f;border-radius:50%;width:clamp(32px,9cqw,42px);aspect-ratio:1;flex-shrink:0}
+#bell31 b:not(:empty){position:absolute;right:-4px;top:-4px;min-width:17px;font:800 11px/17px system-ui;border-radius:12px;background:#ffd43c;color:#09244e}
+#inbox31 button{justify-content:space-between;text-align:left}
