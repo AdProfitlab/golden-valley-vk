@@ -250,3 +250,37 @@ header:has(#bell31:not([hidden])) .brand{width:44%;flex-shrink:1}
 #club .paths34 button,.squad34 button,.shelf34,.jump34 button{font-family:inherit}
 #myID22.orbit34 .id22,#myID22.crown34 .id22{border-radius:19px;padding:12px;background:radial-gradient(ellipse at 8% 70%,#196c92,transparent 54%),linear-gradient(128deg,#0f1741,#772894);box-shadow:inset 0 0 0 2px #e48df5,0 0 17px #994dea63}
 #myID22.crown34 .id22{background:linear-gradient(130deg,#6c3f18,#27173c 58%,#1c396c);box-shadow:inset 0 0 0 2px #ffc555,0 0 16px #eca53e63}
+
+#manage37[hidden]{display:none}
+.sky37{background:linear-gradient(108deg,#144996,#095a74);color:#bcfff5}
+#desk37{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+#desk37 section,#desk37>.nums{padding:16px;border:1px solid #29548d;border-radius:20px;background:linear-gradient(150deg,#102d62,#05173a);margin:12px 0}
+#desk37 h2{font-size:21px;margin:6px 0 12px}
+#msg37,#desk37 summary{color:#61f3ef;font-size:15px}
+#desk37 p,#desk37 small,#desk37 label{display:block;color:#c2d9fa;font-size:14px}
+#desk37 button,#desk37 input{display:block;width:100%;min-width:0;border:1px solid #327fba;border-radius:13px;padding:11px 9px;margin:7px 0;background:#10457a;color:#fff;font:inherit}
+#desk37 button[data-confirm]:not([data-confirm=""]){background:#ffd569;color:#10214c}
+#desk37 input{background:#031436;user-select:text;-webkit-user-select:text;font-size:16px}
+#desk37 progress{width:100%;accent-color:#2fe8c7}
+#desk37 details{padding:8px 0}
+#desk37 summary{cursor:pointer;padding:7px 0}
+#desk37 .row37,#desk37 .flags{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 0;border-top:1px solid #ffffff1f}
+#desk37 .row37 button{width:auto;min-width:78px;margin:0;font-size:13px}
+#desk37 .nums,#desk37 .pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+#desk37 .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#desk37 .nums strong{font-size:21px;color:#66f8e9}
+#desk37 .nums small{font-size:12px}
+#desk37 .flags input{position:absolute;opacity:0;width:1px;height:1px}
+#desk37 .flags span{display:block;font-size:clamp(18px,6cqw,25px);padding:3px;border-radius:8px}
+#desk37 .flags :checked+span{background:#196889;outline:2px solid #52f8d8}
+#desk37 .report{white-space:pre-line;line-height:1.7}
+#myID22.plusID25[data-theme="1"]{background:linear-gradient(130deg,#074268,#096357,#092055);border-color:#47f7da}
+#myID22.plusID25[data-theme="2"]{background:linear-gradient(130deg,#492480,#24144c,#7f3165);border-color:#d797ff}
+@media(prefers-reduced-motion:no-preference){#myID22.plusID25{animation:shimmer37 3.6s ease-in-out infinite alternate}@keyframes shimmer37{to{box-shadow:0 0 18px #75eeff5c,inset 0 0 20px #ffffff17}}}
+#desk37 section,#desk37 .pair,#desk37 .row37,#desk37 details{font:600 15px/1.45 system-ui,sans-serif;text-align:left}
+#desk37 button{font-size:15px}
+#desk37 .report{text-align:left}
+#myID22.plusID25[data-theme="1"] .avatar{box-shadow:0 0 0 3px #72fee4}
+#myID22.plusID25[data-theme="2"] .avatar{box-shadow:0 0 0 3px #eca5ff}
+#myID22.plusID25[data-theme="1"]:before{content:"❄ GROMSHIFT PLUS";background:#71f1dd}
+#myID22.plusID25[data-theme="2"]:before{content:"✦ GROMSHIFT PLUS";background:#ecaeff}
