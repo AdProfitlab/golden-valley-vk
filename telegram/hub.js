@@ -1003,15 +1003,15 @@ function render(){
  const phase=Math.max(0,Math.min(100,Number(s.phase)||0)),story=s.exp>=7&&s.shipped>0
  const xp=Number(s.journal?.xp)||0,level=1+Math.floor(xp/100)
  const title=t('Золотая долина','Golden Valley'),labels=en?['Games','Rank','Friends','Shop','Profile']:['Игры','Рейтинг','Друзья','Магазин','Профиль']
- const complete38=phase+(s.freight38?.events||0)+Object.values(s.frontier?.up||{}).reduce((sum,n)=>sum+Number(n),0)
- const status=story?(complete38>=150?t('Все 150 этапов пройдены','All 150 stages complete'):t('Этап ','Stage ')+(complete38+1)+t(' из 150',' of 150')):playing?t('Уровень ','Level ')+level+' · '+Number(s.cash||0)+' $':t('Начни с первой шахты','Start with your first mine')
+ const complete38=phase+(s.civic39?.done||0)+(s.freight38?.events||0)+Object.values(s.frontier?.up||{}).reduce((sum,n)=>sum+Number(n),0)
+ const status=story?(complete38>=200?t('Все 200 этапов пройдены','All 200 stages complete'):t('Этап ','Stage ')+(complete38+1)+t(' из 200',' of 200')):playing?t('Уровень ','Level ')+level+' · '+Number(s.cash||0)+' $':t('Начни с первой шахты','Start with your first mine')
  const action=(id,label)=>'<button class="action" data-action="'+id+'">'+label+'</button>'
  const screens=[
  `<h1>${t('Мои игры','My games')}<button hidden id="giftBtn"></button></h1>
  <button id="clubBar" data-club="goals"></button><button id="clubResume" hidden></button>
  <button class="hero" data-action="play"><span class="cover" style="${sprite(650,199,582,308)}"></span>
  <span class="info"><strong>${title}</strong><span class="sub">${status}</span>
- <span class="progress"><i style="width:${story?100*complete38/150:xp%100}%"></i></span>
+ <span class="progress"><i style="width:${story?100*complete38/200:xp%100}%"></i></span>
  <span class="cta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4Q5 1 8 3L21 11Q23 12 21 13L8 21Q5 23 5 20Z"/></svg>${playing?t('Продолжить','Continue'):t('Играть','Play')}</span></span></button>
  <h2>${t('Ещё игры','More games')}</h2>
  <div class="cards"><button data-action="parcel"><div style="${sprite(651,814,277,227)}"></div><b>${t('Империя ПВЗ','Parcel Pickup Empire')}</b><strong>▶ ${arcade.started('parcel')?t('Продолжить','Continue'):t('Играть','Play')}</strong></button>
