@@ -204,3 +204,12 @@ main:has(.hero) .welcomeG{grid-row:4}
 #club .row22.mine{color:#74fff7;background:#02738050;border-radius:12px}
 #club .row22 strong{font-size:17px}
 @container (max-width:350px){.marks22{grid-template-columns:repeat(3,1fr)}#club .league22{padding:10px}#club .row22{gap:5px}}
+.plus25,#myID22.plusID25{background:radial-gradient(ellipse at 96% 0,#814f2480,transparent 62%),linear-gradient(135deg,#182344,#120e30);border:1px solid #e9b554;border-radius:20px;padding:16px 12px;margin:12px 0 24px;color:#fff;overflow-wrap:anywhere}
+.brand25{font-weight:900;letter-spacing:-.6px;font-size:22px;line-height:1.4}
+.brand25 b,#myID22.plusID25:before{display:inline-block;border-radius:7px;padding:3px 8px;background:linear-gradient(135deg,#fff8bd,#ffb827);font-size:14px;letter-spacing:1px;color:#442500;vertical-align:middle}
+#myID22.plusID25:before{content:"GROMSHIFT PLUS";font-weight:900;font-size:11px}
+#myID22.plusID25 .id22 b,.price25{color:#ffdd7e}
+.plus25 p{font-size:15px;margin:12px 0}
+.plus25 .price25{font-size:18px;font-weight:800}
+.plus25 .until25,.plus25 details{font-size:13px;color:#bff5ff;margin:10px auto}
+.plus25 .off25{color:#d7e9ff;font-size:15px;min-height:44px;text-decoration:underline;text-underline-offset:3px;margin-top:8px}

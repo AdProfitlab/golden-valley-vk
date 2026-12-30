@@ -158,6 +158,59 @@ async function callShop(action,fields={}){
   return await res.json()
  }finally{clearTimeout(timeout)}
 }
+function plusCard(p,enabled){
+ if(!p)return ''
+ const active=p.expires*1000>Date.now()
+ const cost=t('99 ★ каждые 30 дней','99 ★ every 30 days')
+ const when=new Date(p.expires*1000).toLocaleString(en?'en-GB':'ru-RU',{dateStyle:'medium',timeStyle:'short'})
+ let controls=''
+ if(active){
+  controls='<div class="until25">'+(p.canceled?t('Продление отключено. Доступ до ','Renewal off. Access until '):t('Оплачено до ','Paid through '))+when+'</div>'
+  controls+=p.claimed?'<p class="note">'+t('✓ Получено сегодня · сброс в 00:00 UTC','✓ Claimed today · resets at 00:00 UTC')+'</p>':button('plusGift',t('Забрать 5 G-Coins','Claim 5 G-Coins'))
+  if(!p.canceled)controls+='<button class="off25" data-action="plusStop">'+t('Отключить автопродление','Cancel renewal')+'</button>'
+  controls+='<details><summary>'+t('Номер подписки','Subscription ID')+'</summary>'+p.id+'</details>'
+ }else controls=enabled?button('plusStart',t('Подключить · 99 ★','Subscribe · 99 ★')):'<p class="note">'+t('Оплата сейчас недоступна','Payments unavailable')+'</p>'
+ return '<div class="plus25"><div class="brand25">GromShift <b>PLUS</b></div><p>'+t('Золотая карточка профиля и 5 G-Coins каждый день. Забирай их здесь до 00:00 UTC.','Gold profile card and 5 G-Coins daily. Claim here before 00:00 UTC.')+'</p>'+
+ (!p.canceled?'<div class="price25">'+cost+'</div><p class="note">'+t('Автопродление до отмены. Управление в магазине или Telegram.','Renews until canceled. Manage here or in Telegram.')+'</p>':'')+
+ '<div id="options25">'+controls+'</div></div>'
+}
+async function plusClick(id){
+ if(busy||!market?.plus)return
+ const p=market.plus,options=root.querySelector('#options25')
+ if(id==='plusBack')return paintStore()
+ if(id==='plusStart'||id==='plusStop'){
+  const buy=id==='plusStart'
+  options.innerHTML='<p>'+(buy?t('Сейчас спишется 99 Stars. Далее — 99 Stars каждые 30 дней до отмены. Для отмены открой магазин. Помощь и возвраты — /paysupport.','Pay 99 Stars now, then 99 Stars every 30 days until canceled. Cancel in the shop. Support and refunds via /paysupport.'):t('Отключить следующее списание? Бонусы останутся до конца оплаченного периода.','Stop the next charge? Benefits stay active through the paid period.'))+'</p>'+button(buy?'plusBuy':'plusCancel',buy?t('Принимаю условия · 99 ★','Agree and pay 99 ★'):t('Да, отключить','Yes, cancel renewal'))+button('plusBack',t('Назад','Back'))
+  options.scrollIntoView({block:'nearest'});return
+ }
+ busy=true;shopNote(t('Подождите…','Please wait…'));paintStore()
+ try{
+  if(id==='plusGift'){
+   await updateClub('plusGift')
+   const success=!clubError&&member?.prize===p.gift
+   market=await callShop('list')
+   shopNote(success?'+5 G-Coins':market.plus.claimed?t('Уже получено','Already claimed'):t('Проверь подписку и повтори','Check subscription and retry'))
+  }else if(id==='plusCancel'){
+   const sub=await callShop('plusCancel',{id:p.id,accept:true})
+   if(!sub.canceled)throw Error()
+   market.plus=sub;shopNote(t('Автопродление отключено','Renewal canceled'))
+  }else if(id==='plusBuy'){
+   const bill=await callShop('plusInvoice',{stars:99,period:2592000,accept:true,en})
+   if(!/^https:\/\/t\.me\/(\$|invoice\/)[\w-]+$/.test(bill.link))throw Error()
+   const status=await new Promise(resolve=>shopBot().openInvoice(bill.link,resolve))
+   if(['failed','cancelled'].includes(status))return shopNote(t('Оплата не завершена','Payment not completed'))
+   shopNote(t('Проверяем оплату…','Checking payment…'))
+   for(let i=0;i<5;i++){
+    market=await callShop('list')
+    if(market.plus?.id===bill.id){updateClub();return shopNote(t('Plus подключён','Plus active'))}
+    await new Promise(r=>setTimeout(r,1200))
+   }
+   shopNote(t('Заказ обрабатывается. Обнови покупки позже.','Processing. Refresh orders later.'))
+  }
+ }catch{shopNote(t('Не удалось подтвердить операцию. Обнови покупки или обратись в /paysupport.','Could not confirm. Refresh orders or use /paysupport.'))}
+ finally{busy=false;paintStore()}
+}
+
 function paintStore(){
  const node=root.querySelector('#store')
  if(!node)return
@@ -172,6 +225,7 @@ function paintStore(){
  const vouchers=d.available.map(o=>button('use_'+o.id,t('Включить ×2 на ','Activate 2× for ')+minutes(o.minutes))).join('')
  node.innerHTML=`
  ${vouchers?'<h3>'+t('Купленные ускорения','Your boosts')+'</h3>'+vouchers+'<p class="note">'+t('После включения время идёт и вне игры.','Time runs even outside the game after activation.')+'</p>':''}
+ ${plusCard(d.plus,enabled)}
  <h2>Telegram Stars</h2>
  <p>${t('Удвой производство в долине. После оплаты включи ускорение здесь, когда будешь готов играть.','Double production in the valley. After payment, activate here when ready to play.')}</p>
  ${d.offers.map(offer).join('')}
@@ -636,7 +690,7 @@ function honors(d){
 function paintClub(){
  for(const a of root.querySelectorAll('.avatar:not(.mark22):not(#club .avatar)'))a.dataset.ring=member?.frame||0
  const idCard=root.querySelector('#myID22')
- if(idCard&&member?.titles)idCard.innerHTML=card22(member)
+ if(idCard&&member?.titles){idCard.innerHTML=card22(member);idCard.classList.toggle('plusID25',member.plusUntil*1000>Date.now())}
  const bar=root.querySelector('#clubBar')
  if(bar)bar.innerHTML=clubBar()
  const resume=root.querySelector('#clubResume')
@@ -826,7 +880,7 @@ async function share(copyOnly){
 function init(cb){
  if(mounted)return
  mounted=true;notify=cb;returning=recall().choice!=null
- root.innerHTML='<link rel="stylesheet" href="catalog.css?v=club22"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="grom" data-tab="5">'+face+'Grom</button><button class="profile avatar"  data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
+ root.innerHTML='<link rel="stylesheet" href="catalog.css?v=club25"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="grom" data-tab="5">'+face+'Grom</button><button class="profile avatar"  data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
  home.append(container)
  home.classList.add('hub')
  home.setAttribute('aria-label','GromShift Games')
@@ -840,6 +894,7 @@ function init(cb){
    if(['play','parcel','candy'].includes(id)){returning=false;playingNow(['play','parcel','candy'].indexOf(id))}
    if(b.dataset.game){game=b.dataset.game;render();return}
    if(id==='parcel'||id==='candy')return arcade.open(id,en)
+   if(id?.startsWith('plus'))return plusClick(id)
    if(['order','cancelOrder','watch','reloadShop'].includes(id)||id?.startsWith('buy_')||id?.startsWith('use_'))return purchase(id,b)
    if(id==='sync')return valleySync.save()
    if(id==='refresh')return board()
