@@ -290,7 +290,7 @@ const predict=(()=>{
 })()
 // Keep game choices and topics local. Never persist names or free text.
 const memoryKey=()=> 'grom_v1_'+valleySync.key
-const topics=['next','rank','branch','cash','bonus','friends','save']
+const topics=['analysis','next','rank','branch','cash','bonus','friends','save']
 const validChoice=x=>Number.isInteger(x)&&x>=0&&x<=2
 function recall(){
  try{
@@ -316,24 +316,133 @@ function greet(back){
 }
 let returning=false
 
+// Local, read-only game analysis. Text is rendered with textContent.
+function coach(v,p,c,t){
+ const n=x=>Number.isSafeInteger(x)?x:0,arr=a=>Array.isArray(a)?a:[]
+ const line=(...a)=>a.filter(Boolean).join(' ')
+ function valley(){
+  const {level=0,tools=0,exp=0,phase=0}=v,cash=n(v.cash),due=n(v.due),bag=arr(v.bag),shop=arr(v.shop)
+  const cap=level?10:5
+  const cost=level<10?[50,100,200,150,350,600,750,1050,1350,1600][level]
+    :tools<3?[2000,2700,3400][tools]:exp<7?[3800,4250,4800,5300,5800,6400,7100][exp]
+    :phase>=100?0:phase<48?4800+phase*330:18000+550*(phase-48)+Math.floor((phase-48)/4)*1250
+  const gap=Math.max(0,cost-cash-due)
+  const collect=t('Забери ','Collect ')+due+t(' $ на зелёной площадке у прилавка.',' $ from the green pad by the counter.')
+  const stats=[['💵',t('Выручка','Uncollected'),due+' $'],['🎒',t('Рюкзак','Backpack'),bag.length+'/'+cap],['📦',t('На продажу','For sale'),shop.length]]
+  const flow=arr(v.speed).slice(0,Math.min(tools,3))
+  const slow=flow.reduce((k,x,i)=>x>=100&&x<200&&(k<0||x<flow[k])?i:k,-1)
+  const speed=slow<0?'':t('В меню «Темп» бесплатно повысь скорость линии «','In Speed, raise the rate for “')+[t('Бур','Drill'),t('Резец','Cutter'),t('Бензопила','Chainsaw')][slow]+t('» с ','” from ')+flow[slow]+t('% до 200%.','% to 200% for free.')
+  const objective=[$('title')?.textContent,$('action')?.textContent].filter(Boolean).join(' · ')
+  const mission=exp===4||exp===6&&n(v.boxes)<8||exp>=7&&!v.shipped||phase>=55&&phase%4===3||phase>=100
+  const budget=!cost||mission?'':t('Цена цели ','Target price ')+cost+' $. '+(gap?t('С учётом выручки не хватает ','Still needed after collection: ')+gap+' $.':cash>=cost?t('Денег уже хватает.','You can afford it now.'):collect)
+  const travel=t('Нажми на цель внизу игры, и герой пойдёт к ней.','Tap the objective at the bottom to walk there.')
+  const sell=t('Отнеси добычу к сундуку рядом с прилавком.','Bring your haul to the chest beside the counter.')
+  let task
+  if(mission)task=line(objective,travel)
+  else if(cash>=cost)task=line(budget,objective,travel)
+  else if(!gap)task=line(budget,travel)
+  else if(bag.length>=cap||bag.length&&level<4&&bag.concat(shop).reduce((s,x)=>s+n(x),0)>=gap)task=line(sell,budget)
+  else if(level<4){
+   const value=bag.concat(shop).reduce((s,x)=>s+n(x),0)
+   const need=Math.ceil((gap-value)/(level===3?45:10))
+   task=need>0?line(level===3?t('Добудь алмазы за мостом.','Mine diamonds across the bridge.'):t('Добудь золото у шахты.','Mine gold by the entrance.'),t('На этот рейс ещё ','This trip needs ')+Math.min(cap-bag.length,need)+t(' шт.',' more.'),sell):t('Товар уже в продаже. Дождись покупателей и забери деньги сбоку от прилавка.','Your goods are on sale. Wait for customers, then collect beside the counter.')
+  }else task=line(budget,speed||objective,travel)
+  const earnings=level<4&&!due&&!speed&&!bag.length?task:line(due?collect:'',gap&&cost&&!mission?t('После сбора останется накопить ','After collection you still need ')+gap+' $.':'',speed||(bag.length?sell:level>=4?t('Помощники продолжают добычу. Проверь продажи у прилавка.','Your crew keeps mining. Check sales at the counter.'):task))
+  return {stats,next:task,cash:earnings,analysis:line(speed||budget||objective,bag.length>=cap?sell:level>=4?t('Добычу уже можно оставить рабочим. Сосредоточься на текущей цели.','Let the crew mine while you work on your objective.'):t('Сначала открой мост, затем найми помощника за 150 $.','Open the bridge, then hire the helper for 150 $.'))}
+ }
+ function parcel(){
+  const s=p||{},live=s.phase==='work',report=live?s.shift:s.last
+  const rows=arr(report?.results),jobs=arr(report?.jobs),right=rows.filter(r=>r?.ok).length
+  const mistakes=rows.map((r,i)=>({r,j:jobs[i]})).filter(x=>x.r&&!x.r.ok).sort((a,b)=>n(b.r.minus)-n(a.r.minus))
+  const worst=mistakes[0],loss=n(report?.loss),net=n(s.last?.net)
+  const stats=[['✓',t('Верно','Correct'),right+'/'+rows.length],['⚠',t('Потери','Losses'),loss+' ₽'],['₽',t('Итог смены','Last net'),s.last?net+' ₽':'—']]
+  const safe=j=>({shelf:t('Сверяй ячейку и штрихкод вместе.','Match both the bin and barcode.'),multi:t('Проследи путь возврата от приёмки до передачи курьеру.','Trace the return from receipt to courier handoff.'),sequence:t('Проверь порядок действий перед подтверждением.','Review the order of steps before confirming.')})[j?.kind]||t('При разборе смены проверь пояснение к этой операции.','Check this task in the shift review.')
+  const review=worst?line(t('Самая дорогая ошибка — операция №','Costliest mistake: task #')+(rows.indexOf(worst.r)+1)+' (−'+n(worst.r.minus)+' ₽).',safe(worst.j)):rows.length?t('Все выполненные операции верны.','All completed tasks are correct.'):t('После первой операции здесь появится разбор.','Finish a task to see your review.')
+  const missing=jobs.length?Math.max(0,Math.ceil(jobs.length*.9)-right):0
+  const blocked=mistakes.some(x=>x.j?.critical)||missing>jobs.length-rows.length
+  let analysis=line(review,live&&jobs.length?(blocked?t('Зачёт уже недоступен в этой смене. Доработай её без новых потерь.','This shift can no longer pass. Finish it to limit further losses.'):t('Для зачёта ещё верных ответов без критических ошибок: ','Correct answers still needed, with no critical errors: ')+missing+'.'):s.last?(s.last.pass?t('Смена зачтена.','Shift passed.'):t('Для зачёта нужны 90% верных ответов и ни одной критической ошибки.','Passing requires 90% accuracy and no critical errors.')):'')
+  const last=s.last
+  const warning=n(s.red)>0?t('Отрицательный баланс после смен подряд: ','Consecutive negative closing balances: ')+s.red+'/3.':''
+  if(last&&!live&&!s.failed){
+   const held=arr(s.items),estimate=Math.round(8*n(last.average)*.04*.955)
+   if(!held.includes('shelves')&&estimate>0&&n(s.cash)>=9500&&n(s.red)===0){
+    analysis+=t(' При таком же среднем чеке полки за 9500 ₽ окупятся примерно за ',' At the same average sale, 9500 ₽ shelves would take about ')+Math.ceil(9500/estimate)+t(' смен, если продавать ещё 8 товаров за смену.',' shifts to pay off with 8 extra sales per shift.')
+   }else if(warning)analysis+=' '+warning
+  }
+  const cash=last?line(warning,t('За прошлую смену чистый итог ','Last shift net: ')+net+' ₽.',t('Потери на ошибках ','Mistake penalties: ')+n(last.loss)+' ₽.',n(last.payment)?t('Платёж по долгу ','Debt payment: ')+last.payment+' ₽.':'',n(last.loss)&&!live?review:t('Сравни комиссию с арендой и зарплатами в отчёте.','Compare fees with rent and payroll in the report.')):t('Доход точки — 4% от оборота плюс доход филиалов. Расходы и ошибки уменьшают прибыль.','You earn 4% of turnover plus branch income, less expenses and penalties.')
+  let next
+  if(s.failed)next=t('Сеть закрыта после трёх убыточных балансов подряд. Изучи последний отчёт перед перезапуском.','The chain closed after three negative balances. Check your last report before restarting.')
+  else if(live)next=line(t('Операция ','Task ')+(n(s.step)+1)+' / '+jobs.length+'.',report?.feedback?t('Разбери результат и переходи дальше.','Review your result and continue.'):report?.exam?t('Идёт экзамен. Проверь ответ перед подтверждением.','Exam in progress. Check your answer before confirming.'):safe(jobs[n(s.step)]),worst?review:'')
+  else if(s.phase==='summary')next=line(cash,t('Открой отчёт и перейди к следующему дню.','Open the report and start the next day.'))
+  else if(p){
+   const goal=[['correct',10],['staff',1],['n',2],['wins',3],['upgrades',2],['n',5]][n(s.task)]
+   if(goal&&n(s[goal[0]])>=goal[1])next=t('Цель выполнена. Забери награду перед началом смены.','Goal complete. Claim the reward before starting your shift.')
+   else if(goal&&s.task===3)next=t('Осталось выиграть споров: ','Disputes left to win: ')+(3-n(s.wins))+'. '+safe({kind:'multi'})
+   else if(goal&&s.task===4)next=t('Купи улучшения между сменами. Осталось: ','Buy upgrades between shifts. Still needed: ')+(2-n(s.upgrades))+'.'
+  }
+  if(!s.failed&&s.phase==='idle'&&n(s.red)>0)next=line(warning,t('Отложи расширение. Третий отрицательный баланс подряд закроет сеть. Проверь расходы в отчёте.','Delay expansion. A third negative closing balance ends the run. Review costs first.'))
+  return {stats,next,cash,analysis}
+ }
+ function candy(){
+  const grid=arr(c?.g).slice(),order=n(c?.order),coins=n(c?.coins)
+  if(grid.length!==25||order<3||order>8||!grid.every(x=>Number.isInteger(x)&&x>=0&&x<=8))return {stats:[],analysis:t('Открой поле и соедини первые две конфеты. Потом я покажу путь к заказу.','Merge your first candies, then come back for a path to the order.'),cash:t('Выполняй заказы покупателей, чтобы получать монеты.','Fill customer orders to earn coins.')}
+  const free=grid.filter(x=>!x).length,reward=order*15
+  const stats=[['◫',t('Свободно','Free'),free+'/25'],['+',t('Запас','Stock'),n(c.stock)],['●',t('Монеты','Coins'),coins]]
+  // Higher pairs take fewer merges. Each result lands in the second cell.
+  const steps=[]
+  for(let level=order-1;level>0;){
+   const a=grid.indexOf(level),b=grid.lastIndexOf(level)
+   if(a<0||a===b){level--;continue}
+   steps.push([a,b]);grid[a]=0;grid[b]=level+1
+   if(level+1===order)break
+   level++
+  }
+  const complete=steps.length&&grid[steps.at(-1)[1]]===order
+  if(!steps.length)for(let k=order;k<8;k++){
+   const a=grid.indexOf(k),b=grid.lastIndexOf(k)
+   if(b>a){steps.push([a,b]);break}
+  }
+  const cell=i=>t('ряд ','row ')+(1+Math.floor(i/5))+t(', столбец ',', column ')+(1+i%5)
+  const compact=i=>'('+(1+Math.floor(i/5))+', '+(1+i%5)+')'
+  const add=c.gifts?t('Открой подарок. Он добавит предмет и пополнит запас.','Open a gift to get an item and refill your stock.'):c.stock?t('Нажми «+», чтобы добавить предмет.','Tap + for another item.'):t('Дождись пополнения запаса. Новый предмет появляется каждые 15 секунд.','Wait for a refill. An item replenishes every 15 seconds.')
+  const noPair=free?add:coins>=30?t('Нет доступной пары. Молоток за 30 монет освободит клетку.','No merge available. Use the hammer for 30 coins to free a cell.'):t('Нет свободных клеток или пар. Проверь награды за задания. Перемешивание не создаст пару.','No room or pairs. Check quest rewards. Shuffling cannot create a match.')
+  const next=steps.length?line(t('Соедини клетки: ','Merge: ')+steps[0].map(cell).join(' → ')+'.',complete&&steps.length===1?t('Заказ готов, награда — ','This fills the order for ')+reward+t(' монет.',' coins.'):complete?t('До заказа слияний: ','Merges to fill the order: ')+steps.length+'.':t('Освободится клетка.','This frees one cell.')):noPair
+  const analysis=!steps.length?noPair:line(t('Клетки указаны как (ряд, столбец).','Cells are (row, column).'),steps.slice(0,3).map(([a,b])=>compact(a)+' → '+compact(b)).join(' · ')+'.',steps.length>3?t('После трёх шагов вернись за продолжением.','Come back after three moves for the next steps.'):complete?t('Так ты выполнишь заказ.','That completes the order.'):add)
+  const cash=line(t('За текущий заказ получишь ','This order pays ')+reward+t(' монет.',' coins.'),next)
+  return {stats,next,analysis,cash,pair:steps[0],grid:c.g}
+ }
+ return [valley,parcel,candy]
+}
+
 function assistant(){
  const main=root.querySelector('main')
  const titles=[t('Долина','Valley'),t('ПВЗ','Parcels'),t('Конфеты','Candy')],ids=['valley','parcel','candy']
  const read=(id,k)=>{try{return JSON.parse(JSON.parse(localStorage[valleySync.key+'_'+id]||localStorage[valleySync.key+'_'+id+'_backup']||'{}').data[k])}catch{return null}}
  const v=gameState(),p=read('parcel','pvz.empire.v2'),c=read('candy','sweets')
  const mem=recall()
+ const advisors=coach(v||{},p,c,t)
  let selected=mem.choice??(p?.phase==='work'?1:0)
  const num=x=>Number.isSafeInteger(x)?x:0
  const facts=[t('В кошельке ','Wallet ')+num(v.cash)+' $',p?t('День ','Day ')+num(p.day)+' · '+num(p.cash)+' ₽':t('Первая смена','First shift'),c?t('Счёт ','Score ')+num(c.score):t('Первый ход','First move')]
  main.innerHTML=`<div class="guide"><button data-tab="0" class="return">‹ ${t('Мои игры','My games')}</button><div class="intro">${face}<div><strong>Grom</strong><div>${t('Игровой помощник','Game assistant')}</div></div></div>
  <div class="salute"></div><div class="choices">${titles.map((x,i)=>'<button data-guide="'+i+'">'+x+'</button>').join('')}</div>
- <div class="asked" hidden></div><section aria-live="polite"><b></b><p></p><button class="action"></button></section>
+ <div class="asked" hidden></div><section aria-live="polite"><b></b><div class="numbers"></div><p></p><div class="gridTip" hidden></div><button class="action"></button></section>
  <div class="suggest"></div>
+ <style>
+ .guide .numbers{display:flex;gap:5px;margin-top:12px}
+ .guide .numbers div{flex:1;background:#051c45;border-radius:10px;padding:8px 2px;text-align:center;font-size:clamp(12px,3.5vw,16px);font-weight:800;color:#ffdf75;overflow-wrap:anywhere}
+ .guide .numbers span{display:block;color:#b7d8fa;font-size:12px;font-weight:600;margin-bottom:4px}
+ .guide .gridTip:not([hidden]){display:grid;grid-template-columns:repeat(5,1fr);gap:3px;width:min(100%,184px);margin:0 auto 14px}
+ .guide .gridTip i{background:#1d4881;color:#bdd2ff;font:700 13px/25px system-ui;text-align:center;border-radius:6px}
+ .guide .gridTip i.mark{background:#40efe6;color:#041533}
+ .guide .gridTip i.end{background:#ffdb47;color:#071435}
+ .guide .suggest button[aria-pressed=true]{border-color:#42f8f8;color:#42f8f8}
+ </style>
  <form><input maxlength="180" autocomplete="off" aria-label="Grom" placeholder="${t('Задай вопрос об игре','Ask about a game')}"><button aria-label="${t('Отправить','Send')}">↑</button></form>
  <small>${t('Подсказки по сохранениям на этом устройстве. Вопросы остаются здесь.','Uses saves on this device. Questions stay on your device.')}</small>
  <details><summary>${t('Память Grom','Grom memory')}</summary><div class="settings"><small></small><button class="forget"></button></div></details></div>`
  const el=q=>main.querySelector(q)
- const topicName={next:t('следующий шаг','next step'),branch:t('расширение сети','expansion'),cash:t('доход','income'),rank:t('рейтинг','rank'),save:t('сохранения','saves'),friends:t('друзья','friends'),bonus:t('бонус дня','daily gift')}
+ const topicName={analysis:t('разбор игры','game review'),next:t('следующий шаг','next step'),branch:t('расширение сети','expansion'),cash:t('доход','income'),rank:t('рейтинг','rank'),save:t('сохранения','saves'),friends:t('друзья','friends'),bonus:t('бонус дня','daily gift')}
  function welcome(){
   const m=recall()
   const line=m.choice!=null&&m.topic==='next'?[t('Продолжим в Долине? Я уже нашёл каску.','Back to the Valley? I found my hard hat.'),t('Вернёмся в ПВЗ? Сканер наготове.','Back to Parcels? Scanner ready.'),t('Снова в «Конфеты»? Я присмотрю за парами.','Back to Candy? I’ll look for pairs.')][m.choice]:m.choice!=null? t('В прошлый раз обсуждали','Last time we discussed')+' «'+titles[m.choice]+'» — '+topicName[m.topic]+'.':t('Я Grom. Давай найдём твой следующий ход.','I’m Grom. Let’s find your next move.')
@@ -346,44 +455,43 @@ function assistant(){
   returning=false;selected=0;el('input').value='';answer();welcome()
  }
  welcome()
- function move(){
-  if(!Array.isArray(c?.g)||c.g.length!==25)return t('Соедини две конфеты в верхнем ряду. Сделай ещё одну такую пару и объедини два леденца для первого заказа.','Merge two candies in the top row. Repeat and merge the two lollipops to fill the first order.')
-  const at=i=>t('ряд ','row ')+(1+Math.floor(i/5))+t(', столбец ',', column ')+(1+i%5)
-  const target=c.order-1
-  for(const n of [target,...[7,6,5,4,3,2,1].filter(x=>x<target),...[1,2,3,4,5,6,7].filter(x=>x>target)]){
-   const i=c.g.indexOf(n),j=c.g.lastIndexOf(n)
-   if(i>=0&&j>i)return t('Соедини эти клетки','Merge these cells')+' — '+at(i)+' → '+at(j)+'. '+(n===target?t('Это выполнит заказ покупателя.','This fills the order.'):t('Получишь предмет следующего уровня.','You’ll get the next item.'))
-  }
-  if(c.g.includes(0))return t('Пары пока нет. Нажми «➕», чтобы добавить предмет. Если запас пуст, подожди 15 секунд.','No pair yet. Tap ➕ for an item. If empty, wait 15 seconds.')
-  return t('Поле заполнено. Если есть 30 монет, молоток освободит клетку.','The board is full. With 30 coins, use the hammer to free a cell.')
- }
  function branch(){
   const cost=[0,36000,64000,94000,155000][p?.n||1]
   if(!cost)return t('Все пять пунктов открыты. Проверь улучшения перед сменой.','All five locations are open. Review upgrades before your shift.')
   const diff=cost-(p?.cash??12500)
   return t('Следующий пункт стоит ','Next branch costs ')+cost+' ₽. '+(diff>0?t('Осталось накопить ','Still needed ')+diff+' ₽. ':'')+t('Открой «Карту» между сменами.','Use the map between shifts.')
  }
- function next(){
-  if(selected===2)return move()
-  if(selected===1){
-   if(p?.phase==='work')return t('Смена идёт. Задание ','You’re on shift. Task ')+(Math.min(num(p.step)+1,p.shift?.jobs?.length||99))+' / '+(p.shift?.jobs?.length||'…')+'. '+t('Продолжи с того же места.','Resume where you left off.')
-   if(p?.phase==='summary')return t('Проверь отчёт за смену и перейди к следующему дню.','Review your shift report and go to the next day.')
-   if(p?.task===2||p?.task===5)return branch()
-   return [t('Начни смену. До цели осталось правильных операций — ','Start a shift. Correct operations left for this goal — ')+Math.max(0,10-num(p?.correct))+'.',t('Открой «Персонал» до начала смены и найми сотрудника.','Hire an employee before your shift.'),'',t('Собери три спора.','Complete three disputes.'),t('Купи два улучшения между сменами.','Buy two upgrades between shifts.')][p?.task||0]||branch()
-  }
-  if(v.due>0)return t('У прилавка ждёт выручка. Зайди на зелёную площадку сбоку, чтобы забрать её.','Collect your earnings on the green pad beside the counter.')
-  if(!v.started&&!v.level)return t('Подойди к алмазам у шахты. Отнеси добычу к сундуку у прилавка и дождись покупателя.','Mine diamonds, take them to the chest by the counter and wait for a buyer.')
-  return [$('title').textContent,$('action').textContent,t('Нажми на цель внизу экрана, чтобы направиться к ней.','Tap the objective at the bottom to move there.')].filter(Boolean).join(' · ')
+ function next(tip){
+  if(tip.next)return tip.next
+  if(selected===2)return t('Собери две пары конфет в верхнем ряду. Объедини получившиеся леденцы для первого заказа.','Merge two pairs of candies in the top row. Combine the lollipops for the first order.')
+  if(p?.task===2||p?.task===5)return branch()
+  if(p?.task===1)return t('Найми первого сотрудника в разделе «Персонал» до начала смены.','Hire your first employee under Staff before the shift.')
+  return p?.task>=6?t('Все цели выполнены. Попробуй пройти экзамен без ошибок.','All goals complete. Try a flawless exam.'):t('Начни смену. До цели осталось правильных операций — ','Start a shift. Correct operations left for this goal: ')+Math.max(0,10-num(p?.correct))+'.'
  }
  function answer(kind='next',question=''){
-  let action=['play','parcel','candy'][selected],label=t('Открыть игру','Open game'),text=next()
+  const tip=advisors[selected]()
+  let action=['play','parcel','candy'][selected],label=t('Открыть игру','Open game'),text=next(tip)
   const go=(index,name,tip)=>{action=index;label=name;text=tip}
   if(kind==='rank')go(1,t('Рейтинг','Rank'),[t('По очку за постройку, улучшение или этап.','One point per build, upgrade or stage.'),t('Учитываются правильные операции за завершённые смены.','Correct tasks count after completing a shift.'),t('В зачёт идёт лучший счёт за объединения и заказы.','Your best score from merges and orders counts.')][selected])
   if(kind==='save')go(4,t('Профиль','Profile'),t('Прогресс игр хранится раздельно. Для облачного сохранения открывай игры из одного аккаунта Telegram.','Each game saves separately. Use the same Telegram account for cloud saves.'))
   if(kind==='bonus')go(3,t('Магазин','Shop'),t('Бонус дня ускоряет производство в Долине. Забирай его перед игрой — таймер запускается сразу.','Claim the daily Valley production boost just before playing. Its timer starts immediately.'))
   if(kind==='friends')go(2,t('Друзья','Friends'),t('Открой раздел друзей и отправь персональную ссылку.','Open Friends and share your personal link.'))
   if(kind==='branch')text=branch()
-  if(kind==='cash')text=[t('Отнеси алмазы к прилавку. После продажи пройди по зелёной площадке сбоку, чтобы деньги попали в кошелёк.','Bring diamonds to the counter. Collect cash from the green pad after the sale.'),t('Завершай смены без ошибок. Филиалы приносят доход автоматически. ','Complete shifts accurately. Branches earn automatically. ')+branch(),t('Собирай предмет из заказа покупателя. За него начисляются монеты.','Merge the item requested by the customer for coins.')][selected]
+  if(kind==='cash'||kind==='analysis')text=tip[kind]||text
+  const numbers=el('.numbers'),board=el('.gridTip')
+  numbers.replaceChildren();board.replaceChildren()
+  for(const [,caption,value] of tip.stats){
+   const b=document.createElement('div'),name=document.createElement('span')
+   name.textContent=caption;b.append(name,String(value));numbers.append(b)
+  }
+  board.hidden=!(tip.pair&&['analysis','next','cash'].includes(kind))
+  if(!board.hidden)tip.grid.forEach((v,i)=>{
+   const cell=document.createElement('i')
+   const pos=tip.pair.indexOf(i)
+   cell.textContent=pos<0?(v?'•':''):(pos+1)
+   cell.className=pos===0?'mark':pos===1?'end':''
+   board.append(cell)
+  })
   if(kind==='unknown'||kind==='hello')text=(kind==='hello'?t('Привет! ','Hi! '):t('Не понял вопрос. ','I missed that. '))+t('Могу подсказать следующий ход, объяснить рейтинг или посчитать, сколько не хватает на филиал.','I can suggest a move, explain scores or calculate the cost of your next branch.')
   if(question){
    if(topics.includes(kind))remember({choice:selected,topic:kind})
@@ -402,8 +510,8 @@ function assistant(){
   el('.action').textContent=label
   el('.action').onclick=e=>{e.stopPropagation();if(typeof action==='number'){if(action===1)game=ids[selected];select(action)}else{playingNow(selected);select(0);if(action==='play')$('play').click();else arcade.open(action,en)}}
   const box=el('.suggest');box.replaceChildren()
-  for(const [key,name] of [['next',t('Что дальше?','Next step')],selected===1?['branch',t('Новый ПВЗ','Next branch')]:['cash',t('Где деньги?','Earnings')],['rank',t('Как набрать очки?','How to score')]]){
-   const b=document.createElement('button');b.textContent=name;b.onclick=()=>answer(key,name);box.append(b)
+  for(const [key,name] of [['next',t('Что дальше?','Next step')],['analysis',[t('Что ускорить?','Speed tips'),t('Разбор смены','Shift review'),t('Цепочка ходов','Merge path')][selected]],['cash',t('Доход','Earnings')],...(selected===1?[['branch',t('Новый ПВЗ','Next branch')]]:[]),['rank',t('Как набрать очки?','How to score')]]){
+   const b=document.createElement('button');b.textContent=name;b.dataset.tip=key;b.setAttribute('aria-pressed',key===kind);b.onclick=()=>answer(key,name);box.append(b)
   }
  }
  main.querySelectorAll('[data-guide]').forEach((b,i)=>b.onclick=()=>{selected=i;remember({choice:i,topic:'next'});answer();el('.salute').hidden=true})
@@ -412,6 +520,11 @@ function assistant(){
   const input=el('input'),q=input.value.trim()
   if(!q)return
   let [id,kind]=predict(q)
+  if(/пвз|посыл|parcel|pickup|смен[уаые]|shift|экзамен|exam/i.test(q))id='parcel'
+  else if(/конфет|сладост|слияни|клетк|candy|merge|board/i.test(q))id='candy'
+  else if(/долин|шахт|valley|mine|конвейер/i.test(q))id='valley'
+  if(/ошиб|разбор|зач[её]т|ускори|скорост|цепоч|анализ|mistake|review|speed|merge path|analy[sz]|pass the exam/i.test(q))kind='analysis'
+  else if(/прибыл|доход|убыт|потерял|выручк|profit|earning|losses/i.test(q))kind='cash'
   if(/^(спасибо|благодарю|thanks|thank you)[!. ]*$/i.test(q))kind='thanks'
   if(/помнишь|запомнил|обсуждали|remember|last topic/i.test(q)){kind='memory';id=null}
   if(kind==='branch')selected=1
