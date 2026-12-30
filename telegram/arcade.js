@@ -134,7 +134,7 @@ async function open(game,en){
  dialog.id='arcade'
  dialog.innerHTML='<div><button type="button"></button><b></b><small></small></div><section aria-live="polite"><span></span><button hidden></button></section><iframe hidden></iframe>'
  const frame=dialog.querySelector('iframe'),back=dialog.querySelector('button')
- frame.title=dialog.querySelector('b').textContent=games[game][0]
+ frame.title=dialog.querySelector('b').textContent=en?(game==='parcel'?'Parcel Pickup Empire':'From Candy to Rocket'):games[game][0]
  back.textContent=en?'‹ Games':'‹ Игры'
  back.onclick=close
  dialog.oncancel=e=>{e.preventDefault();close()}
@@ -157,7 +157,7 @@ async function open(game,en){
   current.timer=setTimeout(fail,15000)
   retry.hidden=true
   label.textContent=en?'Loading…':'Загрузка…'
-  frame.src=game+'/index.html?v=launch1'
+  frame.src=game+(en?'/en.html?v=english1':'/index.html?v=launch1')
  }
  retry.onclick=start
  frame.onerror=fail
