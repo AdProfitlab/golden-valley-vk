@@ -222,3 +222,31 @@ header:has(#bell31:not([hidden])) .brand{width:44%;flex-shrink:1}
 #bell31:not([hidden]){position:relative;display:grid;place-items:center;color:#87faff;background:#102958;border:1px solid #2a618f;border-radius:50%;width:clamp(32px,9cqw,42px);aspect-ratio:1;flex-shrink:0}
 #bell31 b:not(:empty){position:absolute;right:-4px;top:-4px;min-width:17px;font:800 11px/17px system-ui;border-radius:12px;background:#ffd43c;color:#09244e}
 #inbox31 button{justify-content:space-between;text-align:left}
+.jump34,.paths34,.squad34{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+.jump34 button,.paths34>div,.squad34 button,.shelf34{color:#ebfaff;border-radius:15px;border:1px solid #276096;padding:12px 3px;font:700 14px/1.3 system-ui;background:linear-gradient(125deg,#113875,#071b44);min-height:45px}
+.jump34 button:first-child,.paths34>div:last-child{background:linear-gradient(120deg,#492775,#161855);color:#ffe598;border-color:#925da2}
+.jump34 button[aria-pressed=true],.squad34 button[aria-pressed=true]{border-color:#5dfff9;box-shadow:inset 0 0 12px #1acdd839}
+.rail34{height:9px;background:#010c2e;border-radius:12px;overflow:hidden}
+.rail34 i{display:block;height:100%;background:linear-gradient(90deg,#2eeaf8,#fbdf66)}
+#club .paths34 small,.squad34 small,.squad34 b{display:block;margin:6px 0;font-size:12px}
+#club .paths34 button{padding:9px 1px;margin:auto;width:95%;font-size:13px;text-align:center}
+.tiers34{margin:14px auto;max-height:265px;overflow:auto;overscroll-behavior:contain}
+.tiers34>div{display:grid;grid-template-columns:28px 1fr 1fr;align-items:center;margin-bottom:4px;padding:8px 2px;background:#041637;border-radius:10px;color:#c6dbff}
+.tiers34>div:not(.lit34){opacity:.59}
+.tiers34 .lit34{background:linear-gradient(110deg,#095574,#173275,#43206c)}
+.squad34{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+#club .squad34 small{font-size:11px;line-height:1.35}
+.squad34 button{opacity:1;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center}
+.seal34{display:inline-grid;place-items:center;height:48px;width:46px;font:900 28px/1 system-ui;color:#091638;background:linear-gradient(145deg,#fff,48%,var(--tone),87%,#fff);clip-path:polygon(50% 0,98% 22%,93% 74%,50% 100%,7% 74%,2% 22%);filter:drop-shadow(0 1px 2px #020717)}
+.r0{--tone:#cd7134}.r1{--tone:#7d9bbc}.r2{--tone:#ffc022}.r3{--tone:#d96aff;color:#350269}
+.locked34{opacity:.4}
+.shelf34{width:100%;margin:12px auto;color:#b7fdff}
+.shelf34>span{display:flex;gap:9px;justify-content:center;margin:7px}
+.spin34 .wheel{background:conic-gradient(from -22.5deg,#077558 45deg,#1d519e 45deg 90deg,#157784 90deg 135deg,#2249a0 135deg 180deg,#147c8c 180deg 225deg,#203981 225deg 270deg,#8735b7 270deg 315deg,#dc8100 315deg);box-shadow:inset 0 0 0 4px #06153c,0 4px 0 #874f15,0 0 25px #3295ff5c}
+.spin34 strong{color:#ffe168;display:block;margin:15px auto}
+.spin34 .wheel b{text-shadow:0 2px 2px #242044}
+.spin34 details>div{display:flex;justify-content:space-between;margin:7px}
+#club .spin34 strong{font-size:clamp(14px,4.2cqw,18px);text-wrap:balance}
+#club .paths34 button,.squad34 button,.shelf34,.jump34 button{font-family:inherit}
+#myID22.orbit34 .id22,#myID22.crown34 .id22{border-radius:19px;padding:12px;background:radial-gradient(ellipse at 8% 70%,#196c92,transparent 54%),linear-gradient(128deg,#0f1741,#772894);box-shadow:inset 0 0 0 2px #e48df5,0 0 17px #994dea63}
+#myID22.crown34 .id22{background:linear-gradient(130deg,#6c3f18,#27173c 58%,#1c396c);box-shadow:inset 0 0 0 2px #ffc555,0 0 16px #eca53e63}
