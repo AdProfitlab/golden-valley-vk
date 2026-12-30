@@ -115,3 +115,50 @@ header{width:min(215px,31cqw)}nav button{gap:0;padding:0}nav svg{width:min(23px,
 .guide .forget{padding:10px 12px;border:1px solid #6383b3;border-radius:12px;font-size:14px}
 .guide details{padding-bottom:14px}
 @media(orientation:landscape) and (max-height:540px){.welcomeG{grid-column:1/-1;grid-row:1;margin:0;padding:5px 10px}main:has(.welcomeG) h1,main:has(.welcomeG) h2{grid-row:2}main:has(.welcomeG) .hero,main:has(.welcomeG) .cards{grid-row:3}}
+
+#clubBar,.clubtop,#clubResume,.clubNav,.quest,.clubBtn{display:flex;align-items:center;justify-content:space-between;gap:9px;width:100%;border:1px solid #2f619e;background:linear-gradient(115deg,#113578,#0a2053);border-radius:15px;font-size:clamp(13px,3.65cqw,17px);font-weight:750;padding:10px 13px;margin:0 0 11px}
+#clubResume[hidden]{display:none}
+#clubResume,.clubNav{color:#81f8ff;justify-content:center;background:#092252}
+.gTrack{flex:1;min-width:16px;background:#05122e;height:7px;border-radius:7px;overflow:hidden}
+.gTrack i{display:block;height:100%;background:#37f4fa;box-shadow:0 0 9px #10eeff}
+.gold{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:#ffe278}
+.gold i{display:inline-grid;place-items:center;font:1000 13px system-ui;color:#8e4600;background:linear-gradient(#fff993,#ffab00);border-radius:50%;width:21px;height:21px;box-shadow:inset 0 0 0 2px #ffe55f,0 2px #be6400}
+#club{max-width:550px;margin:auto}
+#club section{padding:15px;margin:10px 0;border-radius:20px}
+#club h2{font-size:21px;margin:2px 0 12px}
+#club p,.clubsub,#club small,#club details{color:#b9d3f7;font-size:14px;font-weight:550;line-height:1.45;margin:6px 0 12px}
+#club details{padding:9px}
+.clubmsg:not(:empty){text-align:center;padding:6px;color:#58ffdb;line-height:1.4}
+#club .choices button{font-size:15px}
+#club b{margin:0;padding:0;display:block;flex:none;font-size:15px;color:#63f7f7}
+.quest,.clubBtn{padding:12px;margin:9px 0;font-size:15px;text-align:left}
+.clubBtn{justify-content:center;border-color:#2594b7;color:#baffff}
+.clubBtn:disabled{opacity:.64;cursor:default}
+.medals{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.medals>div{padding:10px;border-radius:15px;background:#03163f;color:#9db6e3;font-size:14px}
+#club .medals b{font-size:29px;color:#6e94bd}
+#club .medals .won b{color:#ffd83d;text-shadow:0 0 12px #ffa010aa}
+#club .medals .avatar{width:60px;margin:6px auto 12px}
+.avatar[data-ring="1"]{border-color:#ffda5c;box-shadow:0 0 0 2px #d27413,0 0 17px #ffcf4a88}
+.avatar[data-ring="2"]{border-color:#ffafff;box-shadow:0 0 0 3px #ac40fa,0 0 20px #ec46fb}
+.avatar[data-ring="3"]{border-color:white;box-shadow:0 0 0 2px #1efded,0 0 0 4px #3477ee,0 0 18px #2cffff}
+.rotor{position:relative;width:190px;margin:18px auto}
+.rotor:before{content:"";position:absolute;left:82px;top:-9px;border:13px solid transparent;border-top:24px solid white;z-index:2;filter:drop-shadow(0 2px 2px #062557)}
+.wheel{position:relative;height:190px;border:5px solid #fbd05d;border-radius:50%;background:repeating-conic-gradient(from -30deg,#097098 0deg 60deg,#2a3aa6 60deg 120deg,#762caa 120deg 180deg);box-shadow:inset 0 0 16px #070b57,0 4px #a0620e}
+.wheel:after{content:"G";position:absolute;inset:36%;border-radius:50%;display:grid;place-items:center;background:#ffd43e;color:#753d0e;font-weight:1000;font-size:27px;box-shadow:0 3px 6px #071845}
+#club .wheel b{position:absolute;inset:calc(50% - 15px);width:30px;height:30px;line-height:30px;font-size:18px;color:white}
+.cover,.cards button>div{position:relative;overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+.cover:after,.cards button>div:after{content:"";position:absolute;inset:0;background:linear-gradient(108deg,transparent 37%,#fffffe4f 50%,transparent 62%);transform:translateX(-120%);animation:shineClub 8s infinite}
+.cards button>div:after{animation-delay:2s}.cards button+button>div:after{animation-delay:4s}
+@keyframes shineClub{0%,74%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+}
+@media(orientation:landscape) and (max-height:540px){
+main:has(.hero){grid-template-columns:1.4fr 1fr}
+main:has(.hero) #clubBar{grid-column:1;grid-row:1}
+main:has(.hero) #clubResume{grid-column:2;grid-row:1}
+main:has(.hero) #clubResume,main:has(.hero) #clubBar{font-size:13px;padding:6px;margin:0}
+main:has(.hero) h1,main:has(.hero) h2{grid-row:2}
+main:has(.hero) .hero,main:has(.hero) .cards{grid-row:3}
+main:has(.hero) .welcomeG{grid-row:4}
+}

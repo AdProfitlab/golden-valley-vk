@@ -124,6 +124,7 @@ function close(){
  clearTimeout(current.timer)
  const {dialog,s}=current
  current=null
+ window.dispatchEvent(new Event('arcEnd'))
  dialog.close();dialog.remove();s.flush()
  hub.refresh()
 }
@@ -166,6 +167,7 @@ async function open(game,en){
    if(!frame.contentWindow.gamePause)return fail()
    clearTimeout(current.timer)
    frame.hidden=false;notice.hidden=true
+   window.dispatchEvent(new CustomEvent('arcBegin',{detail:game==='parcel'?1:2}))
    pause(portal.paused)
   }catch{fail()}
  }
