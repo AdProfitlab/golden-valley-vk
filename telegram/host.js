@@ -3,7 +3,7 @@
  const launch=new URLSearchParams(location.hash.slice(1))
  const embedded=launch.has('tgWebAppVersion')||launch.has('tgWebAppData')
  let app,hidden=false,started=false,loaded=false,timeout
- const host=window.portal={lang:navigator.language.startsWith('en')?'en':'ru',status:'browser',ad:false,paused:document.hidden,sync,ready}
+ const host=window.portal={lang:navigator.language.startsWith('ru')?'ru':'en',status:'browser',ad:false,paused:document.hidden,sync,ready}
  window.GromShiftRewards={adFree:true}
  function sync(){
    const paused=hidden||document.hidden||host.ad
@@ -79,7 +79,7 @@
    try{
      app=tg;host.status='telegram'
      const lang=tg.initDataUnsafe?.user?.language_code
-     if(lang)host.lang=lang.startsWith('en')?'en':'ru'
+     if(lang)host.lang=lang.startsWith('ru')?'ru':'en'
      if(tg.isVersionAtLeast('6.1'))tg.BackButton.onClick(back)
      if(tg.isVersionAtLeast('7.7'))tg.disableVerticalSwipes()
      if(tg.isVersionAtLeast('8.0')){

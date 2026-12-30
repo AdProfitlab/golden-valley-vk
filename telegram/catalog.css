@@ -213,3 +213,7 @@ main:has(.hero) .welcomeG{grid-row:4}
 .plus25 .price25{font-size:18px;font-weight:800}
 .plus25 .until25,.plus25 details{font-size:13px;color:#bff5ff;margin:10px auto}
 .plus25 .off25{color:#d7e9ff;font-size:15px;min-height:44px;text-decoration:underline;text-underline-offset:3px;margin-top:8px}
+
+#club .bonus27 .clubBtn{display:flex;justify-content:space-between;flex-wrap:wrap;border-color:#158d9e;background:linear-gradient(115deg,#103471,#054a60);gap:6px}
+#club .bonus27 .clubBtn b{color:#ffda58;font-size:14px}
+#club .bonus27 .clubBtn:disabled b{color:#76ffed}
