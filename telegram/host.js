@@ -66,7 +66,7 @@
    if(!window.arcade||!window.hub||!window.valleySync)return failed()
    try{await window.valleySync.init(app,embedded)}catch{return failed()}
    const game=document.createElement('script')
-   game.src='game.js?v=town52'
+   game.src='game.js?v=city56'
    game.onerror=failed
    const stalled=setTimeout(failed,18000)
    game.onload=()=>{if(loaded)clearTimeout(stalled)}
