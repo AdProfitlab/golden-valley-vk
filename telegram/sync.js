@@ -22,8 +22,12 @@ function decode(raw){
   }
   if(a.finance40){
     const f=a.finance40,valid=(arr,len)=>Array.isArray(arr)&&arr.length===len&&arr.every(n=>Number.isSafeInteger(n)&&n>=0)
-    if(![f.total,f.last,f.batch].every(v=>valid(v,8)&&v[0]===v.slice(1).reduce((x,y)=>x+y,0))||!Number.isSafeInteger(f.services)||!f.plant||typeof f.plant!=='object'||Array.isArray(f.plant)||!Object.entries(f.plant).every(([k,v])=>/^(?:[0-9]|1[0-9]|2[0-7])$/.test(k)&&valid(v,4)))delete a.finance40
+    if(![f.total,f.last,f.batch].every(v=>valid(v,8)&&v[0]===v.slice(1).reduce((x,y)=>x+y,0))||!Number.isSafeInteger(f.services)||!f.plant||typeof f.plant!=='object'||Array.isArray(f.plant)||!Object.entries(f.plant).every(([k,v])=>/^(?:[0-9]|1[0-9]|2[0-8])$/.test(k)&&valid(v,4)))delete a.finance40
    }
+  if(a.town52){
+   const q=a.town52
+   if(!Number.isFinite(q.clock)||q.clock<0||q.clock>=108||!Array.isArray(q.orders)||q.orders.length!==3||![q.gross,q.net,q.visits,...q.orders].every(v=>Number.isSafeInteger(v)&&v>=0)||q.net>q.gross)return null
+  }
   if(a.civic39){
    const {job:j,done:n}=a.civic39
    if(!Number.isInteger(n)||n<0||n>50)return null
