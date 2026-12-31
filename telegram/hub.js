@@ -469,6 +469,7 @@ function coach(v,p,c,t){
  return [valley,parcel,candy]
 }
 
+let reply46
 function assistant(){
  const main=root.querySelector('main')
  const titles=[t('Долина','Valley'),t('ПВЗ','Parcels'),t('Конфеты','Candy')],ids=['valley','parcel','candy']
@@ -507,7 +508,7 @@ function assistant(){
  }
  el('.forget').onclick=()=>{
   if(!remember(recall().off?{}:{off:true},true)){el('.settings small').textContent=t('Хранилище недоступно','Storage unavailable');return}
-  returning=false;selected=0;el('input').value='';answer();welcome()
+  reply46=null;returning=false;selected=0;el('input').value='';answer();welcome()
  }
  welcome()
  function branch(){
@@ -524,7 +525,10 @@ function assistant(){
   return p?.task>=6?t('Все цели выполнены. Попробуй пройти экзамен без ошибок.','All goals complete. Try a flawless exam.'):t('Начни смену. До цели осталось правильных операций — ','Start a shift. Correct operations left for this goal: ')+Math.max(0,10-num(p?.correct))+'.'
  }
  function answer(kind='next',question=''){
-  const tip=advisors[selected]()
+  if(!validChoice(selected))selected=0
+  let tip
+  try{tip=advisors[selected]()}catch{tip={stats:[],next:t('Не удалось прочитать статистику. Открой игру и вернись ко мне после сохранения.','I could not read the stats. Open the game and return after saving.')}}
+
   let action=['play','parcel','candy'][selected],label=t('Открыть игру','Open game'),text=next(tip)
   const go=(index,name,tip)=>{action=index;label=name;text=tip}
   if(kind==='rank')go(1,t('Рейтинг','Rank'),[t('По очку за постройку, улучшение или этап.','One point per build, upgrade or stage.'),t('Учитываются правильные операции за завершённые смены.','Correct tasks count after completing a shift.'),t('В зачёт идёт лучший счёт за объединения и заказы.','Your best score from merges and orders counts.')][selected])
@@ -549,16 +553,21 @@ function assistant(){
   })
   if(kind==='unknown'||kind==='hello')text=(kind==='hello'?t('Привет! ','Hi! '):t('Не понял вопрос. ','I missed that. '))+t('Могу подсказать следующий ход, объяснить рейтинг или посчитать, сколько не хватает на филиал.','I can suggest a move, explain scores or calculate the cost of your next branch.')
   if(question){
+   reply46={kind,question,selected}
+   if(/арт.?имплант|клиник|стоматол|кондитер|перейти в пвз|город|clinic|town|bakery/i.test(question))go('play',t('В Долину','Valley'),t('После первой отправки открой «База» → «Город». Выбери «К входу». У двери ПВЗ или кондитерской нажми «Играть». Клиника слева от центральной дороги.','After your first shipment, open Base → Town and choose Go there. Use Play at Parcels or Candy. The clinic is west of the main road.'))
+   else if(/ремонт|склад|транспорт|repair|storage|vehicle/i.test(question))go('play',t('В Долину','Valley'),t('В «Базе» открой «Транспорт» для управления, «Ремонт» для обслуживания или «Склады» для увеличения вместимости.','In Base, pick Fleet to drive, Service for repairs or Storage to expand capacity.'))
    if(topics.includes(kind))remember({choice:selected,topic:kind})
    el('.salute').hidden=true
   }else el('.salute').hidden=false
-  if(kind==='hello')text=greet(false)+' '+[t('Кирку держи наготове. ','Keep your pickaxe handy. '),t('Посылки сами себя не выдадут. ','Parcels won’t deliver themselves. '),t('Я за сладкое. Особенно за удачные пары. ','I have a sweet spot for perfect pairs. ')][selected]+next()
+  if(kind==='hello')text=greet(false)+' '+[t('Кирку держи наготове. ','Keep your pickaxe handy. '),t('Посылки сами себя не выдадут. ','Parcels won’t deliver themselves. '),t('Я за сладкое. Особенно за удачные пары. ','I have a sweet spot for perfect pairs. ')][selected]+next(tip)
   if(kind==='thanks')text=t('Всегда пожалуйста! Если застрянешь, я рядом.','Any time! I’m here if you get stuck.')
   if(kind==='memory'){
    const m=recall()
    text=m.off?t('Память отключена.','Memory is off.'):m.choice==null?t('Пока ничего не запомнил.','Nothing saved yet.'):t('Последняя тема — ','Last topic — ')+titles[m.choice]+' · '+topicName[m.topic]+'.'
   }
   main.querySelectorAll('[data-guide]').forEach((b,i)=>b.setAttribute('aria-pressed',i===selected))
+  if(/зарплат|налог|расход|taxes|payroll/i.test(question))text=t('Смотри отчёт у кассы. Из выручки вычитаются расходы бизнеса. Сравни чистый доход до и после улучшения.','Check the till report. Costs reduce your gross revenue. Compare net income before and after upgrading.')
+  if(/звук|музык|sound|music/i.test(question))text=t('В Долине открой шестерёнку. Громкость природы и эффектов можно менять отдельно. При входе в другую игру Долина ставится на паузу.','Open Valley settings to adjust ambience and effects separately. Valley pauses when you enter another game.')
   el('.asked').hidden=!question;el('.asked').textContent=question
   el('section b').textContent=titles[selected]+' · '+facts[selected]
   el('section p').textContent=text
@@ -569,12 +578,13 @@ function assistant(){
    const b=document.createElement('button');b.textContent=name;b.dataset.tip=key;b.setAttribute('aria-pressed',key===kind);b.onclick=()=>answer(key,name);box.append(b)
   }
  }
- main.querySelectorAll('[data-guide]').forEach((b,i)=>b.onclick=()=>{selected=i;remember({choice:i,topic:'next'});answer();el('.salute').hidden=true})
+ main.querySelectorAll('[data-guide]').forEach((b,i)=>b.onclick=()=>{reply46=null;selected=i;remember({choice:i,topic:'next'});answer();el('.salute').hidden=true})
  el('form').onsubmit=e=>{
   e.preventDefault()
   const input=el('input'),q=input.value.trim()
   if(!q)return
   let [id,kind]=predict(q)
+  if(/^(как дела|ты тут|гром|гром ты тут|ты работаешь|привет|hello|hey|hi|how are you|are you there)[!.? ]*$/i.test(q)){kind='hello';id=null}
   if(/пвз|посыл|parcel|pickup|смен[уаые]|shift|экзамен|exam/i.test(q))id='parcel'
   else if(/конфет|сладост|слияни|клетк|candy|merge|board/i.test(q))id='candy'
   else if(/долин|шахт|valley|mine|конвейер/i.test(q))id='valley'
@@ -586,14 +596,14 @@ function assistant(){
   else if(kind==='bonus')selected=0
   else if(id)selected=ids.indexOf(id)
   input.value='';input.blur();answer(kind||(id?'next':'unknown'),q)
-  el('.asked').scrollIntoView({block:'nearest'})
+  requestAnimationFrame(()=>el('section')?.scrollIntoView({block:'center'}))
  }
- answer(mem.topic||'next')
+ if(reply46){selected=reply46.selected;answer(reply46.kind,reply46.question)}else answer(mem.topic||'next')
 }
 
 const clubGames=()=>[t('Золотая долина','Golden Valley'),t('Империя ПВЗ','Parcel Pickup Empire'),t('От конфеты до ракеты','From Candy to Rocket')]
 const clubIds=['play','parcel','candy']
-let member=null,clubBusy=false,clubError='',clubView='goals',gameRun,queue=Promise.resolve(),clubNotice='',season='week'
+let pausedRun46;let member=null,clubBusy=false,clubError='',clubView='goals',gameRun,queue=Promise.resolve(),clubNotice='',season='week'
 const clubLevel=()=>1+Math.floor((member?.xp||0)/100)
 const clubTitle=()=>[t('Новичок','Rookie'),t('Искатель','Explorer'),t('Мастер','Master'),t('Магнат','Tycoon'),t('Легенда','Legend')][[3,7,15,30].filter(v=>clubLevel()>=v).length]
 const clubURL='https://gromshift-valley-ranks.nutmegbeach4.chatgpt.site/v1/club'
@@ -634,8 +644,8 @@ function trackStop(){
  gameRun=null
  setTimeout(()=>updateClub(),850)
 }
-window.addEventListener('arcBegin',e=>trackStart(e.detail))
-window.addEventListener('arcEnd',trackStop)
+window.addEventListener('arcBegin',e=>{pausedRun46=window.returnValley46?gameRun:null;trackStart(e.detail)})
+window.addEventListener('arcEnd',()=>{trackStop();if(window.returnValley46){trackStart(0);if(pausedRun46?.i===0&&gameRun&&pausedRun46.day===gameRun.day)gameRun.elapsed=pausedRun46.elapsed;pausedRun46=null}})
 $('play').addEventListener('click',()=>trackStart(0))
 new MutationObserver(()=>{if(home.open&&gameRun?.i===0)trackStop()}).observe(home,{attributes:true,attributeFilter:['open']})
 setInterval(()=>{
@@ -1009,6 +1019,7 @@ function render(){
  const screens=[
  `<h1>${t('Мои игры','My games')}<button hidden id="giftBtn"></button></h1>
  <button id="clubBar" data-club="goals"></button><button id="clubResume" hidden></button>
+ ${[11,0].includes(new Date().getMonth())?'<div style="display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0 12px;padding:9px;background:linear-gradient(90deg,transparent,#113e58,transparent);color:#ffdf87;font-weight:900"><span style="color:#9bf6ff">❄</span>'+t('С Новым годом!','Happy New Year!')+'<span style="color:#9bf6ff">❄</span></div><style>.hero .cover:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 10px 6px,#ffe47a 2px,transparent 4px) 0 0/30px 15px repeat-x,radial-gradient(circle,#fffc 1px,transparent 2px) 0 0/51px 67px,radial-gradient(circle,#ffff 1px,transparent 2px) 13px 4px/89px 59px}</style>':''}
  <button class="hero" data-action="play"><span class="cover" style="${sprite(650,199,582,308)}"></span>
  <span class="info"><strong>${title}</strong><span class="sub">${status}</span>
  <span class="progress"><i style="width:${story?100*complete38/200:xp%100}%"></i></span>

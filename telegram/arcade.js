@@ -3,7 +3,7 @@ const games={parcel:['Империя ПВЗ','pvz.empire.v2','correct'],candy:['
 const sessions=new Map()
 let current
 function session(game){
- const key=valleySync.key+'_'+game
+ const key=(window.valleySync?.key||'valley3')+'_'+game
  if(sessions.has(key))return sessions.get(key)
  const tg=window.Telegram?.WebApp,prefix='gs_'+game+'_',head=prefix+'head'
  const cloud=key.endsWith("_"+tg?.initDataUnsafe?.user?.id+"_"+game)&&Number.isSafeInteger(tg?.initDataUnsafe?.user?.id)&&tg?.isVersionAtLeast?.('6.9')&&tg.CloudStorage
@@ -121,12 +121,11 @@ async function push(){
 }
 function close(){
  if(!current)return
- clearTimeout(current.timer)
- const {dialog,s}=current
+ pause(true);clearTimeout(current.timer)
+ const {dialog,s,frame}=current;frame.onload=frame.onerror=null
  current=null
- window.dispatchEvent(new Event('arcEnd'))
- dialog.close();dialog.remove();s.flush()
- hub.refresh()
+ dialog.close();dialog.remove();s.flush();window.dispatchEvent(new Event('arcEnd'))
+ window.hub?.refresh()
 }
 async function open(game,en){
  if(current||!games[game])return
@@ -135,7 +134,7 @@ async function open(game,en){
  dialog.innerHTML='<div><button type="button"></button><b></b><small></small></div><section aria-live="polite"><span></span><button hidden></button></section><iframe hidden></iframe>'
  const frame=dialog.querySelector('iframe'),back=dialog.querySelector('button')
  frame.title=dialog.querySelector('b').textContent=en?(game==='parcel'?'Parcel Pickup Empire':'From Candy to Rocket'):games[game][0]
- back.textContent=en?'‹ Games':'‹ Игры'
+ back.textContent=window.returnValley46?(en?'‹ Valley':'‹ Долина'):en?'‹ Games':'‹ Игры'
  back.onclick=close
  dialog.oncancel=e=>{e.preventDefault();close()}
  const show=state=>dialog.querySelector('small').textContent=({loading:'…',saved:'☁ ✓',pending:'☁ …',saving:'☁ …',ready:'☁',failed:'⚠',conflict:'☁ !'})[state]||(en?'Local':'Локально')
@@ -144,7 +143,7 @@ async function open(game,en){
  retry.textContent=en?'Try again':'Попробовать снова'
  current={game,dialog,s,show,frame}
  document.body.append(dialog);dialog.showModal();show('loading')
- await s.ready()
+ try{await s.ready()}catch(e){if(current?.dialog===dialog)close();return}
  if(current?.dialog!==dialog)return
  show(s.state)
  const fail=()=>{
@@ -157,7 +156,7 @@ async function open(game,en){
   current.timer=setTimeout(fail,15000)
   retry.hidden=true
   label.textContent=en?'Loading…':'Загрузка…'
-  frame.src=game+(en?'/en.html?v=english1':'/index.html?v=launch1')
+  frame.src=(window.valleySync?'':'telegram/')+game+(en?'/en.html?v=english1':'/index.html?v=launch1')
  }
  retry.onclick=start
  frame.onerror=fail
@@ -168,7 +167,7 @@ async function open(game,en){
    clearTimeout(current.timer)
    frame.hidden=false;notice.hidden=true
    window.dispatchEvent(new CustomEvent('arcBegin',{detail:game==='parcel'?1:2}))
-   pause(portal.paused)
+   pause(portal.paused||document.hidden)
   }catch{fail()}
  }
  start()
