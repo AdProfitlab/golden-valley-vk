@@ -99,8 +99,8 @@ function loop(root,paint){
  let last=0,elapsed=0;
  function draw(now){
   if(!root.isConnected)return;
+  if(document.hidden||window.ygPaused||modal||(!document.getElementById('story').hidden&&!root.closest('#story'))||root.closest('[hidden]')){last=0;setTimeout(()=>{if(root.isConnected)requestAnimationFrame(draw)},150);return}
   requestAnimationFrame(draw);
-  if(document.hidden||window.ygPaused||modal||(!document.getElementById('story').hidden&&!root.closest('#story'))||root.closest('[hidden]')){last=now;return}
   if(now-last<32)return;
   const dt=last?Math.min(.065,(now-last)/1000):0;last=now;elapsed+=dt;
   paint(elapsed,dt)
@@ -328,6 +328,7 @@ function scan(btn){
  const w=btn.closest('.world');if(w)w.dataset.scanned=performance.now();
 }
 function stamp(){
+ if(document.hidden||window.ygPaused||!document.querySelector(".walltime"))return
  const now=new Date(),str=now.toLocaleDateString('ru-RU')+' · '+now.toLocaleTimeString('ru-RU',{hour12:false});
  for(const clock of document.querySelectorAll('.walltime'))if(clock.textContent!==str)clock.textContent=str
 }

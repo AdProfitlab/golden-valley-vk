@@ -35,7 +35,7 @@ function ui(){const n=Math.floor((Date.now()-s.ts)/15000);if(n>0){if(s.stock<40)
 $('add').textContent=`➕ ${s.stock}`;$('gift').textContent=`🎁 ${s.gifts}`;$('gift').disabled=!s.gifts;$('gift').style.opacity=s.gifts?1:.5;try{parent.arcade.storage.setItem('sweets',JSON.stringify(s))}catch(e){}}
 const cells=s.g.map((_,i)=>{const b=document.createElement('button');b.dataset.i=i;b.onclick=e=>{if(!e.detail)tap(i)};$('grid').append(b);return b});
 function draw(pop){K=SETS[s.set||0][1];$('top').textContent=`⭐ ${(s.lvl||0)+1}　📦 ${s.done||0}/${need()}　🪙 ${s.coins||0}`;
-cells.forEach((b,i)=>{const v=s.g[i];b.className='c'+(i==sel?' sel':'')+(i==pop?' pop':'');const t=v?K[v-1]:'';if(b.textContent!=t)b.textContent=t;b.setAttribute('aria-label',v?'Item level '+v:'Empty')});
+cells.forEach((b,i)=>{const v=s.g[i];b.className='c'+(i==sel?' sel':'')+(i==pop?' pop':'');const t=v?K[v-1]:'';if(b.textContent!=t)b.textContent=t;if(b.dataset.level!==String(v)){b.dataset.level=v;b.setAttribute('aria-label',v?'Item level '+v:'Empty')}});
 extra()
 ui()}
 const stuck=()=>s.g.every(v=>v)&&!s.g.some((v,i)=>v<8&&s.g.indexOf(v)!=i);
@@ -87,8 +87,9 @@ const finger=document.createElement('div');finger.textContent='👆';finger.styl
 function hint(){if(anim)anim.cancel();finger.hidden=true;if(s.tut||$('v0').hidden||!$('guide').hidden)return;const a=s.g.findIndex((v,i)=>v&&s.g.indexOf(v,i+1)>=0);if(a<0)return;let b=s.g.indexOf(s.g[a],a+1),from_=a;if(a%5<b%5){from_=b;b=a}const at=i=>{const r=cells[i].getBoundingClientRect();return{transform:`translate(${r.left+r.width/3}px,${r.top+r.height/2}px)`}};finger.hidden=false;anim=finger.animate([at(from_),at(b)],{duration:1300,iterations:Infinity,easing:'ease-in-out'})}
 $('help').onclick=()=>$('guide').hidden=false;$('ok').onclick=()=>{$('guide').hidden=true;s.guide=true;view('v0');ui();hint()};if(!s.guide)$('guide').hidden=false;
 setTimeout(hint,400);addEventListener('resize',hint);
-setInterval(()=>{if(!window.ygPaused)ui()},1000);
-window.gamePause=v=>{window.ygPaused=v;if(v)ac?.suspend();else if(s.sound)ac?.resume()}
+function replenish48(){if(!document.hidden&&!window.ygPaused&&s.stock<40&&Date.now()-s.ts>=15000)ui()}
+setInterval(replenish48,1000);
+window.gamePause=v=>{window.ygPaused=v;if(v)ac?.suspend();else {replenish48();if(s.sound)ac?.resume()}}
 $('new').onclick=()=>{if(!sure){sure=true;$('new').textContent='Tap again to erase your progress';return}sure=false;$('new').textContent='Start over';s={...fresh(),lvl:0,streak:s.streak,set:0,done:0,coins:0,seen:[1],own:[],day:s.day,who:0,sound:s.sound,gifts:0};sel=-1;$('msg').textContent='New game.';draw()};
 draw();
 </script><script>

@@ -1,5 +1,39 @@
 (()=>{
-function decode(n){if(!n)return null;try{let e=JSON.parse(n);if(!e||typeof e!="object"||!Number.isInteger(e.level)||e.level<0||e.level>10)return null;for(let[t,i]of[["phase",100],["exp",7],["tools",99],["cash",Number.MAX_SAFE_INTEGER],["due",Number.MAX_SAFE_INTEGER]])if(t in e&&(!Number.isSafeInteger(e[t])||e[t]<0||e[t]>i))return null;for(let t of["x","z","savedAt"])if(t in e&&!Number.isFinite(e[t]))return null;for(let t of["bag","stock","shop","picks","speed","transit","belt"])if(t in e&&!Array.isArray(e[t]))return null;for(let[t,i]of Object.entries({journal:["badges","found","stats","log"],network:["jobs","bins","done"],frontier:["up","stock","received","trips"],workline:["carpenter","porter"],freight:["stock","hands"]}))if(t in e&&i.some(s=>!e[t]?.[s]||typeof e[t][s]!="object"))return null;return e.journal&&(!Array.isArray(e.journal.found)||!Array.isArray(e.journal.log)||!Array.isArray(e.journal.tasks)||e.journal.tasks.length!==3)||e.perks&&(!Number.isInteger(e.perks.skin)||e.perks.skin<0||e.perks.skin>3)||e.speed&&(!e.speed.every(Number.isFinite)||e.speed.length!==3)||e.zoom!=null&&(!Number.isFinite(e.zoom)||e.zoom<50||e.zoom>200)?null:e}catch{return null}}
+function decode(raw){
+ if(!raw)return null
+ try{
+  const a=JSON.parse(raw)
+  if(!a||typeof a!=='object'||!Number.isInteger(a.level)||a.level<0||a.level>10)return null
+  for(let [key,max] of [['phase',100],['exp',7],['tools',99],['cash',Number.MAX_SAFE_INTEGER],['due',Number.MAX_SAFE_INTEGER]])
+   if(key in a&&(!Number.isSafeInteger(a[key])||a[key]<0||a[key]>max))return null
+  for(let key of ['x','z','savedAt'])if(key in a&&!Number.isFinite(a[key]))return null
+  for(let key of ['bag','stock','shop','picks','speed','transit','belt'])if(key in a&&!Array.isArray(a[key]))return null
+  for(let [key,props] of Object.entries({journal:['badges','found','stats','log'],network:['jobs','bins','done'],frontier:['up','stock','received','trips'],workline:['carpenter','porter'],freight:['stock','hands']})){
+   if(key in a&&props.some(p=>!a[key]?.[p]||typeof a[key][p]!=='object'))return null}
+  if(a.journal&&(!Array.isArray(a.journal.found)||!Array.isArray(a.journal.log)||!Array.isArray(a.journal.tasks)||a.journal.tasks.length!==3))return null
+  if(a.perks&&(!Number.isInteger(a.perks.skin)||a.perks.skin<0||a.perks.skin>3))return null
+  if(a.speed&&(!a.speed.every(Number.isFinite)||a.speed.length!==3))return null
+  if(a.operations45){
+    const o=a.operations45
+    if(!Array.isArray(o.tier)||o.tier.length!==3||o.tier.some(n=>![0,1,2,3].includes(n))||
+     !Array.isArray(o.wear)||o.wear.length!==3||o.wear.some(n=>!Number.isFinite(n)||n<0||n>100)||
+     !Number.isInteger(o.stock)||o.stock<0||o.stock>8*(1+o.tier[2])||!Number.isFinite(o.clock)||!Number.isInteger(o.fixed)||
+     o.repair&&(![0,1,2].includes(o.repair.id)||!Number.isSafeInteger(o.repair.end)))return null
+  }
+  if(a.finance40){
+    const f=a.finance40,valid=(arr,len)=>Array.isArray(arr)&&arr.length===len&&arr.every(n=>Number.isSafeInteger(n)&&n>=0)
+    if(![f.total,f.last,f.batch].every(v=>valid(v,8)&&v[0]===v.slice(1).reduce((x,y)=>x+y,0))||!Number.isSafeInteger(f.services)||!f.plant||typeof f.plant!=='object'||Array.isArray(f.plant)||!Object.entries(f.plant).every(([k,v])=>/^(?:[0-9]|1[0-9]|2[0-7])$/.test(k)&&valid(v,4)))delete a.finance40
+   }
+  if(a.civic39){
+   const {job:j,done:n}=a.civic39
+   if(!Number.isInteger(n)||n<0||n>50)return null
+   if(j&&(!Number.isSafeInteger(j.end)||!Number.isInteger(j.id)||j.id< -1||j.id>99||!Number.isInteger(j.seconds)||j.seconds<=0||!Array.isArray(j.u)||!j.u.slice(0,2).every(Number.isFinite)||typeof j.u[2]!=='string'||!Number.isFinite(j.u[3])))return null
+  }
+  if(a.freight38){const r=a.freight38;if(![r.stock,r.counts,r.stored].every(v=>Array.isArray(v)&&v.length===3&&v.every(n=>Number.isSafeInteger(n)&&n>=0))||![0,1,2,3,4].includes(r.load)||![0,1,2,3,4].includes(r.events)||!(r.load?[0,1,2]:[-1]).includes(r.cargo))return null}
+  if(a.zoom!=null&&(!Number.isFinite(a.zoom)||a.zoom<50||a.zoom>200))return null
+  return a
+ }catch{return null}
+}
 const base='gromShiftTelegram23',head='gv23_head',endpoint='https://gromshift-valley-ranks.nutmegbeach4.chatgpt.site/v1/rank'
 let tg,cloud,key=base,revision='',active=false,timer,dirty=false,writing=false,lastPoints=-1
 let state='local'

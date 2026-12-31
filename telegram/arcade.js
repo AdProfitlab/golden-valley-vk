@@ -9,9 +9,23 @@ function session(game){
  const cloud=key.endsWith("_"+tg?.initDataUnsafe?.user?.id+"_"+game)&&Number.isSafeInteger(tg?.initDataUnsafe?.user?.id)&&tg?.isVersionAtLeast?.('6.9')&&tg.CloudStorage
  let revision='',active=false,timer,dirty=false,writing=false,state='local',pending,rankTimer
  const status=v=>{state=v;if(current?.game===game)current.show(v)}
- const has=v=>v&&typeof v.data==='object'&&v.data&&Number.isFinite(v.savedAt)
+ function valid(k,raw){
+  try{
+   const d=JSON.parse(raw)
+   if(k==='sweets')return d&&Array.isArray(d.g)&&d.g.length===25&&d.g.every(n=>Number.isInteger(n)&&n>=0&&n<=8)&&Number.isSafeInteger(d.score)&&d.score>=0&&Number.isFinite(d.stock)&&Number.isFinite(d.ts)
+   if(k==='pvz.empire.v2')return d&&Number.isSafeInteger(d.day)&&d.day>0&&Number.isFinite(d.cash)&&Array.isArray(d.items)&&['idle','work','summary'].includes(d.phase)&&(d.phase!=='work'||Array.isArray(d.shift?.jobs)&&Array.isArray(d.shift?.results))&&(d.phase!=='summary'||d.last)
+   return true
+  }catch{return false}
+ }
+ const has=v=>v&&typeof v.data==='object'&&v.data&&Number.isFinite(v.savedAt)&&(valid(games[game][1],v.data[games[game][1]])||game==='parcel'&&!('pvz.empire.v2' in v.data)&&!!JSON.parse(v.data['pvz.empire.v1'])?.day)
  const decode=text=>{try{const v=JSON.parse(text);return has(v)?v:null}catch{return null}}
- const read=()=>decode(localStorage[key])||decode(localStorage[key+'_backup'])
+ let observed,cached,expected
+ function read(){
+  const raw=localStorage[key]
+  if(cached&&raw===observed)return cached
+  observed=raw
+  return cached=decode(raw)||decode(localStorage[key+'_backup'])
+ }
 const call=(name,...args)=>new Promise((resolve,reject)=>{
  const limit=setTimeout(()=>reject(Error('timeout')),4500)
  cloud[name](...args,(error,result)=>{clearTimeout(limit);if(error||result===false)reject(Error('cloud'));else resolve(result)})
@@ -93,6 +107,15 @@ async function push(){
   get state(){return state},rank,
   started:()=>!!read(),
   async ready(){
+   await api.restoreFirst()
+   const raw=localStorage[key],backup=localStorage[key+'_backup']
+   if(!decode(raw)&&decode(backup)){
+    localStorage[key]=backup;status('recovered');schedule(0)
+   }else if((raw!=null||backup!=null)&&!decode(raw)){status('broken');return}
+   if(state==='broken'||state==='conflict'&&active)status(active?'ready':'local')
+   expected=localStorage[key]
+  },
+  async restoreFirst(){
    if(!cloud||active)return
    if(!pending)pending=restore().catch(()=>status('error')).finally(()=>pending=null)
    await pending
@@ -101,7 +124,9 @@ async function push(){
   storage:{
    getItem:k=>read()?.data[k]??null,
    setItem(k,v){
-    const save=read()||{data:{},best:0}
+    if(localStorage[key]!==expected){dirty=false;clearTimeout(timer);timer=null;status('conflict');throw Error('save changed')}
+    if(!valid(k,v)){status('failed');throw Error('save format')}
+    const old=read(),save={...old,data:{...old?.data},best:old?.best||0}
     if(save.data[k]===v)return
     save.data[k]=v
     save.savedAt=Date.now()
@@ -110,8 +135,10 @@ async function push(){
      if(Number.isSafeInteger(points)&&points>save.best){save.best=points;if(!rankTimer)rankTimer=setTimeout(send,12000)}
     }
     try{
-     if(localStorage[key])localStorage[key+'_backup']=localStorage[key]
-     localStorage[key]=JSON.stringify(save)
+     const raw=JSON.stringify(save)
+     localStorage[key]=raw
+     try{localStorage[key+'_backup']=expected||raw}catch{}
+     expected=observed=raw;cached=save
     }catch(e){status('failed');throw e}
     schedule(2500)
    }
@@ -137,7 +164,7 @@ async function open(game,en){
  back.textContent=window.returnValley46?(en?'‹ Valley':'‹ Долина'):en?'‹ Games':'‹ Игры'
  back.onclick=close
  dialog.oncancel=e=>{e.preventDefault();close()}
- const show=state=>dialog.querySelector('small').textContent=({loading:'…',saved:'☁ ✓',pending:'☁ …',saving:'☁ …',ready:'☁',failed:'⚠',conflict:'☁ !'})[state]||(en?'Local':'Локально')
+ const show=state=>dialog.querySelector('small').textContent=({loading:'…',saved:'☁ ✓',pending:'☁ …',saving:'☁ …',ready:'☁',failed:'⚠',error:'☁ !',broken:'⚠',recovered:'↺',conflict:'☁ !'})[state]||(en?'Local':'Локально')
  const notice=dialog.querySelector('section'),label=notice.querySelector('span'),retry=notice.querySelector('button')
  label.textContent=en?'Loading…':'Загрузка…'
  retry.textContent=en?'Try again':'Попробовать снова'
@@ -146,6 +173,15 @@ async function open(game,en){
  try{await s.ready()}catch(e){if(current?.dialog===dialog)close();return}
  if(current?.dialog!==dialog)return
  show(s.state)
+ if(s.state==='error'&&!s.started()){
+  label.textContent=en?'Unable to check your cloud save. Reconnect and try again.':'Не удалось проверить облачный прогресс. Проверь соединение и попробуй снова.'
+  retry.hidden=false;retry.onclick=()=>{const valley=window.returnValley46;close();queueMicrotask(()=>{window.returnValley46=valley;open(game,en)})}
+  return
+ }
+ if(s.state==='broken'){
+  label.textContent=en?'Save damaged. Data kept. Try opening on your original device.':'Сохранение повреждено. Данные оставлены на месте. Попробуй открыть игру на исходном устройстве.'
+  return
+ }
  const fail=()=>{
   if(current?.dialog!==dialog||!frame.hidden)return
   label.textContent=en?'Unable to load the game.':'Не удалось загрузить игру.'
@@ -156,7 +192,7 @@ async function open(game,en){
   current.timer=setTimeout(fail,15000)
   retry.hidden=true
   label.textContent=en?'Loading…':'Загрузка…'
-  frame.src=(window.valleySync?'':'telegram/')+game+(en?'/en.html?v=english1':'/index.html?v=launch1')
+  frame.src=(window.valleySync?'':'telegram/')+game+(en?'/en.html?v=roads48':'/index.html?v=roads48')
  }
  retry.onclick=start
  frame.onerror=fail
@@ -177,6 +213,8 @@ function pause(v){
  if(v)current.s.flush()
  try{current.frame.contentWindow.gamePause?.(v)}catch{}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)current?.s.flush()})
+addEventListener('pagehide',()=>pause(true))
+addEventListener('pageshow',e=>{if(e.persisted)pause(document.hidden||portal.paused)})
+document.addEventListener('visibilitychange',()=>pause(document.hidden||portal.paused))
 window.arcade={open,close,pause,get active(){return !!current},get storage(){return current?.s.storage},started:g=>session(g).started(),rank:g=>session(g).rank()}
 })()
