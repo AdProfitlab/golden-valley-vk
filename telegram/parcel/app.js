@@ -28,7 +28,11 @@ function closePanel(){
  modal='';$('pop').hidden=true;$('panel').innerHTML='';if(returnFocus)document.querySelector('[data-act="'+returnFocus+'"]')?.focus({preventScroll:true});returnFocus=null
 }
 function render(){
- profile(s);save();
+ profile(s);network79.get(s);save();
+ $('scene').classList.toggle('night79',s.day%4===0);
+ $('scene').classList.toggle('rain79',s.day%5===0);
+ $('sim').classList.toggle('late79',s.phase==='work'&&s.step>=8);
+ $('sim').classList.toggle('wet79',s.phase==='work'&&s.shift?.event?.[2]===-12);
  const work=s.phase==='work',idle=s.phase==='idle',m=missions[s.task];
  $('app').classList.toggle('inside',!idle);$('sim').hidden=idle;
  for(let id of ['scene','quest','hint','actions'])$(id).hidden=!idle;
@@ -43,10 +47,10 @@ function render(){
  $('day').innerHTML=ico('sun')+'<span>День '+s.day+'<time class="walltime"></time></span>';
  motion.stamp();$('cash').innerHTML=ico('coin')+money(s.cash);
  $('rating').innerHTML=ico('star')+rating(s.rating);
- $('stores').innerHTML=ico('store')+s.n+' / 5';
+ $('stores').innerHTML=ico('store')+s.n+' / '+zones.length;
  $('audio').innerHTML=ico(s.sound?'on':'off');$('audio').setAttribute('aria-pressed',s.sound);
  $('menu').innerHTML=ico('gear');
- const val=m?Math.min(m[1],s[m[2]]):s.n,goal=m?m[1]:5;
+ const val=m?Math.min(m[1],s[m[2]]):s.n,goal=m?m[1]:zones.length;
  $('quest').innerHTML='<button class="mission '+(m&&val===goal?'ready':'')+'" data-act="task">'+ico('clip')+'<span>'+(m?m[0]:'Вся сеть')+'<span class="progress"><i><b style="width:'+val/goal*100+'%"></b></i>'+val+'/'+goal+'</span></span></button><button class="mission mode" data-act="modes">'+ico(s.exam?'cup':'team')+(s.exam?'Экзамен':'Стажировка')+'</button>';
  life.idle();
  $('hint').innerHTML='<button class="bubble" data-act="investigate">'+ico('box')+'<strong>Цена ошибки</strong></button>';
@@ -110,7 +114,7 @@ function scorecard(f){
  return '<div class="score">'+ico(f.pass?'cup':'clip')+'<div><h3>'+(f.exam?(f.pass?'Экзамен сдан':'Экзамен не сдан'):(f.pass?'Стажировка пройдена':'Нужна практика'))+'</h3>'+f.good+' из '+f.jobs.length+' верно · '+f.score+'%</div></div>'+row('Критические ошибки',f.critical)+(!f.exam?row('Подсказки',f.hints):'')+'<span class="detail">Для зачёта нужно от 90% верных ответов без критических ошибок.</span>'
 }
 function ledger(f){
- return '<div class="moneybook">'+row('Выкуплено / возвращено',f.volume+' / '+f.returns)+row('Оборот после возвратов',money(f.turnover))+row('Доход пункта · 4%',money(f.fee))+(f.branches?row('Филиалы до аренды',signed(f.branches)):'')+row('Аренда сети',signed(-f.rent))+row('Персонал',signed(-f.pay))+row('Связь и расходники',signed(-f.other))+row('Потери из-за ошибок',signed(-f.loss))+(f.event?row(f.event[0],signed(-f.event[3])):'')+(f.payment?row('Платёж по кредиту',signed(-f.payment)):'')+life.accounts(f)+row('Изменение кассы',signed(f.net),'total '+(f.net<0?'negative':'positive'))+row('Баланс на закрытии',money(f.closing??s.cash))+'</div>'
+ return network79.detail(f)+'<div class="moneybook">'+row('Выкуплено / возвращено',(f.biz?.units??f.volume)+' / '+f.returns)+row('Оборот после возвратов',money(f.turnover))+row('Доход с доплатами',money(f.fee))+(f.branches?row('Филиалы до аренды',signed(f.branches)):'')+row('Аренда сети',signed(-f.rent))+row('Персонал',signed(-f.pay))+row('Связь, доставка и материалы',signed(-f.other))+row('Потери из-за ошибок',signed(-f.loss))+(f.event?row(f.event[0],signed(-f.event[3])):'')+(f.payment?row('Платёж по кредиту',signed(-f.payment)):'')+life.accounts(f)+row('Изменение кассы',signed(f.net),'total '+(f.net<0?'negative':'positive'))+row('Баланс на закрытии',money(f.closing??s.cash))+'</div>'
 }
 function showSummary(){
  let f=s.last;
@@ -132,10 +136,10 @@ function career(){
 }
 function showFinance(){
  let f=fixed(s);
- openPanel('finance','coin','Финансы',row('В кассе',money(s.cash))+row('В кошельке',money(profile(s).wallet))+life.forecast()+row('Игровой долг',money(s.due||0))+(s.due?row('Платёж за смену',money(Math.min(s.due,1100)))+(s.cash>=s.due?btn('repay','Закрыть долг · '+money(s.due),'plain'):''):btn('bank','Игровой кредит · 15 000 ₽','plain'))+'<div class="detail">Три закрытия подряд с отрицательной кассой означают банкротство. Тарифы и кредит вымышлены.</div>'+row('Аренда за смену',signed(-f.rent))+row('Зарплаты',signed(-f.pay))+row('Связь и расходники',signed(-f.other))+row('Филиалы до аренды',signed(f.branches))+'<p>Доход головного пункта — 4% от выкупов за вычетом возвратов. Игровой налог — 4,5% с дохода и поступлений филиалов. Поток зависит от места, усталости и репутации. Ошибки уменьшают оборот и могут сделать смену убыточной.</p><span class="detail">Условная игровая модель. Тарифы, расходы, потери и дневной расчёт придуманы для игры.</span>'+(s.last?btn('last','Последний отчёт'):''))
+ openPanel('finance','coin','Финансы',network79.tabs()+row('В кассе',money(s.cash))+row('В кошельке',money(profile(s).wallet))+life.forecast()+row('Игровой долг',money(s.due||0))+(s.due?row('Платёж за смену',money(Math.min(s.due,1100)))+(s.cash>=s.due?btn('repay','Закрыть долг · '+money(s.due),'plain'):''):btn('bank','Игровой кредит · 15 000 ₽','plain'))+'<div class="detail">Три закрытия подряд с отрицательной кассой означают банкротство. Тарифы и кредит вымышлены.</div>'+row('Аренда за смену',signed(-f.rent))+row('Зарплаты',signed(-f.pay))+row('Связь, доставка и материалы',signed(-f.other))+row('Филиалы до аренды',signed(f.branches))+'<p>Доход головного пункта — 4% от выданных заказов и 9 ₽ за каждый крупный заказ. Игровой налог — 4,5% с дохода и поступлений филиалов. Поток зависит от места, усталости и репутации. Ошибки уменьшают оборот и могут сделать смену убыточной.</p><span class="detail">Условная игровая модель. Тарифы, расходы, потери и дневной расчёт придуманы для игры.</span>'+(s.last?btn('last','Последний отчёт'):''))
 }
 function showShop(which){
- const team=which==='team';let html=(team?btn('career','Карьера · '+ranks[s.level||0],'plain'):'')+row('В кассе',money(s.cash))+(s.phase==='idle'?'':'<div class="panelnote">Покупки доступны между сменами.</div>');
+ const team=which==='team';let html=network79.tabs()+(team?btn('career','Карьера · '+ranks[s.level||0],'plain'):'')+row('В кассе',money(s.cash))+(s.phase==='idle'?'':'<div class="panelnote">Покупки доступны между сменами.</div>');
  for(const [k,[name,description,cost,icon]] of Object.entries(shop).slice(team?0:3,team?3:6)){
  let owned=has(s,k),locked=s.phase!=='idle'||s.cash<cost;
  html+=entry(icon,name,description,owned?(team&&s.phase==='idle'?btn('dismiss:'+k,'Уволить','plain small'):ico('check')):'<button class="modalbtn small" '+(locked?'disabled ':'')+'data-act="buy:'+k+'">'+money(cost)+'</button>')
@@ -144,22 +148,14 @@ function showShop(which){
  html+='<span class="detail">'+(team?'Цена на кнопке — разовый найм. В смену уже выходит один оператор за 2 100 ₽.':'Купленные улучшения действуют до конца игры.')+'</span>';
  openPanel(which,team?'team':'up',team?'Персонал':'Улучшения',html)
 }
-function showMap(){
- let html=btn('sites','Головной пункт · '+venues[profile(s).site][0],'plain')+row('Пунктов открыто',s.n+' из 5')+row('В кассе',money(s.cash));
- zones.forEach(([name,cost,rent,inc],i)=>{
- const unlocked=i===s.n&&s.phase==='idle'&&s.cash>=cost;
- html+=entry('store',name,i?'За смену +'+money(inc-rent+(has(s,'manager')?350:0))+' после аренды':venues[profile(s).site][0]+' · аренда '+money(rent+venues[profile(s).site][2]),i<s.n?ico('check'):'<button class="modalbtn small" '+(unlocked?'':'disabled ')+'data-act="buy:branch">'+money(cost)+'</button>')
- });
- html+='<span class="detail">Открывай районы по порядку перед сменой. Филиалы работают автоматически.</span>';
- openPanel('map','map','Карта районов',html)
-}
+function showMap(){network79.map()}
 function showRank(){
  let table=standings(s);
  openPanel('rank','cup','Рейтинг сетей',btn('league','Турнир игроков')+btn('daily','Задачи дня и награды','plain')+table.map(([name,val],i)=>row((i+1)+'. '+name,money(val),name==='Твоя сеть'?'me':'')).join('')+'<span class="detail">Считаем капитал — деньги в кассе плюс вложения в филиалы, персонал и улучшения за вычетом долга. Здесь показаны виртуальные соперники. Результаты других игроков смотри в турнире.</span>')
 }
 function showTask(){
  const m=missions[s.task];
- let html='<p>Открой все 5 пунктов и займи первое место в рейтинге сетей.</p>';
+ let html='<p>Открой первые 5 пунктов и займи первое место в рейтинге сетей.</p>';
  if(m){
  html+=row(m[0],Math.min(m[1],s[m[2]])+' / '+m[1],'total')+row('Награда',money(m[3]),'positive');
  if(s[m[2]]>=m[1]&&s.phase==='idle')html+=btn('claim','Забрать награду');
@@ -187,7 +183,7 @@ function modes(){
  openPanel('modes','team','Режим смены',entry('clip','Стажировка','Диалоги, инвентаризация и доставка перед закрытием. Есть подсказки.',btn('mode:0',s.exam?'Выбрать':'Выбрано','small'))+entry('cup','Экзамен','Без подсказок и повторов. Результат после смены.',btn('mode:1',s.exam?'Выбрано':'Выбрать','small'))+row('Сдано экзаменов',s.passes)+'<p class="detail">Для зачёта нужно не менее 90% верных решений без критических ошибок. Оба режима влияют на игровую кассу.</p>')
 }
 function checkWin(){
- if(s.phase==='idle'&&!s.done&&s.n===5&&standings(s)[0][0]==='Твоя сеть'){
+ if(s.phase==='idle'&&!s.done&&s.n>=5&&standings(s)[0][0]==='Твоя сеть'){
  s.done=true;save();tone('win');openPanel('victory','cup','Империя построена!','<p>Пять районов, первое место и '+money(standings(s)[0][1])+' капитала. Сеть стала лидером на '+s.day+'-й день!</p>'+row('Верных решений',s.correct)+row('Споров собрано',s.wins)+btn('close','Продолжить игру')+btn('reset','Новая игра','plain'))
  }
 }
@@ -246,7 +242,7 @@ function act(action){
  case 'claim':{let val=claim(s);if(val){closePanel();render();tone('win');toast('Задание выполнено! '+signed(val));checkWin()}break}
  case 'team':case 'up':showShop(a);break;
  case 'task':showTask();break;
- case 'map':showMap();break;
+ case 'biz':network79.act79(k);break;case 'map':showMap();break;
  case 'rank':showRank();break;
  case 'menu':showMenu();break;
  case 'report':showReport();break;
@@ -277,7 +273,7 @@ document.addEventListener('keydown',e=>{
 $('leaves').innerHTML=Array.from({length:13},(_,i)=>'<i style="left:'+(i%2?i*1.3:99-i*1.4)+'%;animation-delay:-'+i*1.83+'s;animation-duration:'+(6+i%6)+'s"></i>').join('');
 if(!window.ygBuild)$('app').insertAdjacentHTML('beforeend','<button id="office" data-act="office">'+ico('clip')+'Кабинет</button>');
 motion.start();render();checkWin();
-for(const name of sheets){const bg=new Image();bg.src=name+'.webp'}
+if(!navigator.connection?.saveData) window.setTimeout(()=>{if(!document.hidden&&s.phase==='idle'){const bg=new Image();bg.src='work.webp'}},500)
 
 window.gamePause=v=>{
  window.ygPaused=v

@@ -192,7 +192,7 @@ async function open(game,en){
   current.timer=setTimeout(fail,15000)
   retry.hidden=true
   label.textContent=en?'Loading…':'Загрузка…'
-  frame.src=(window.valleySync?'':'telegram/')+game+(en?'/en.html?v=roads48':'/index.html?v=roads48')
+  frame.src=(window.valleySync?'':'telegram/')+game+(en?'/en.html':'/index.html')+'?v='+(game==='parcel'?'parcel79':'roads48')
  }
  retry.onclick=start
  frame.onerror=fail

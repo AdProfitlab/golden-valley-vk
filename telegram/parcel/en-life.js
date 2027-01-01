@@ -110,8 +110,8 @@ function staff(){
 }
 function forecast(){
  const l=profile(s);
- const f=fixed(s),v=venues[l.site],units=94+9+(s.exam?6:0)+Math.floor((s.rating-450)/5)+14*has(s,'helper')+8*has(s,'shelves')+v[3]-Math.max(0,v[4]-Math.floor((s.rating-450)/10))+l.decor.length+(hasItem('paint')?4:0)-(l.energy<35?9:0)-Object.keys(l.wear).filter(k=>l.wear[k]>=70&&has(s,k)).length*4;
- const before=(units-6)*1215*.04+f.branches;
+ const f=fixed(s),v=venues[l.site],units=network79.terms(s).orders+94+9+(s.exam?6:0)+Math.floor((s.rating-450)/5)+14*has(s,'helper')+8*has(s,'shelves')+v[3]-Math.max(0,v[4]-Math.floor((s.rating-450)/10))+l.decor.length+(hasItem('paint')?4:0)-(l.energy<35?9:0)-Object.keys(l.wear).filter(k=>l.wear[k]>=70&&has(s,k)).length*4;
+ const before=(units-8)*(1215*.04+1.7)+f.branches;
  return note('Forecast · about '+units+' sales, net '+signed(Math.round(before*.955-f.rent-f.pay-f.other-Math.min(s.due||0,1100)))+'. Assumes no errors or surprises.')
 }
 let session;

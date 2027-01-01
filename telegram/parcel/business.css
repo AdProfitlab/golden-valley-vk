@@ -1,0 +1,17 @@
+.biz{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);font-size:15px}
+.biztabs,.bizcard>div{display:flex;gap:7px;flex-wrap:wrap;margin:3px 0 7px}
+.biztabs .modalbtn.small,.bizcard .modalbtn.small{width:auto;min-width:0;flex:1 1 auto;white-space:normal;font-size:14px;padding:7px 8px}
+.biztabs .modalbtn.small{background:#234761;color:white;box-shadow:0 2px #172843;font-size:13px;padding:6px 4px}
+.biztabs .modalbtn:last-child{background:#137768;color:#fff}
+.bizcard,.bizdetail{background:#fffdf7;border:1px solid #d8cbb9;border-radius:15px;padding:13px;text-align:left;line-height:1.4}
+.bizcard p,.biz p{margin:6px 0 10px;font-size:14px;color:#524e60}
+.bizcard strong{font-size:18px}
+.city79{border-radius:15px;width:100%;border:2px solid #30475b}
+.bars79{height:66px;display:flex;align-items:end;gap:3px;background:#e2eee8;padding:6px;border-radius:10px}
+.bars79 i{flex:1;border-radius:3px;max-width:38px}
+#scene.night79 #street{filter:brightness(.64) saturate(.85) hue-rotate(12deg)}
+#scene.rain79:before{content:"";position:absolute;inset:-80px;pointer-events:none;z-index:4;background:repeating-linear-gradient(110deg,transparent 0 37px,#def6ff55 38px,transparent 40px 83px);opacity:.55;animation:rain79 .65s linear infinite}
+@keyframes rain79{to{transform:translate(-25px,68px)}}
+@media(prefers-reduced-motion:reduce){#scene.rain79:before{animation:none}}
+#sim.late79 #room{filter:sepia(.16) brightness(.92)}
+#sim.wet79 #room{filter:saturate(.8) brightness(.94)}

@@ -28,7 +28,11 @@ function closePanel(){
  modal='';$('pop').hidden=true;$('panel').innerHTML='';if(returnFocus)document.querySelector('[data-act="'+returnFocus+'"]')?.focus({preventScroll:true});returnFocus=null
 }
 function render(){
- profile(s);save();
+ profile(s);network79.get(s);save();
+ $('scene').classList.toggle('night79',s.day%4===0);
+ $('scene').classList.toggle('rain79',s.day%5===0);
+ $('sim').classList.toggle('late79',s.phase==='work'&&s.step>=8);
+ $('sim').classList.toggle('wet79',s.phase==='work'&&s.shift?.event?.[2]===-12);
  const work=s.phase==='work',idle=s.phase==='idle',m=missions[s.task];
  $('app').classList.toggle('inside',!idle);$('sim').hidden=idle;
  for(let id of ['scene','quest','hint','actions'])$(id).hidden=!idle;
@@ -43,10 +47,10 @@ function render(){
  $('day').innerHTML=ico('sun')+'<span>Day '+s.day+'<time class="walltime"></time></span>';
  motion.stamp();$('cash').innerHTML=ico('coin')+money(s.cash);
  $('rating').innerHTML=ico('star')+rating(s.rating);
- $('stores').innerHTML=ico('store')+s.n+' / 5';
+ $('stores').innerHTML=ico('store')+s.n+' / '+zones.length;
  $('audio').innerHTML=ico(s.sound?'on':'off');$('audio').setAttribute('aria-pressed',s.sound);
  $('menu').innerHTML=ico('gear');
- const val=m?Math.min(m[1],s[m[2]]):s.n,goal=m?m[1]:5;
+ const val=m?Math.min(m[1],s[m[2]]):s.n,goal=m?m[1]:zones.length;
  $('quest').innerHTML='<button class="mission '+(m&&val===goal?'ready':'')+'" data-act="task">'+ico('clip')+'<span>'+(m?m[0]:'All stores')+'<span class="progress"><i><b style="width:'+val/goal*100+'%"></b></i>'+val+'/'+goal+'</span></span></button><button class="mission mode" data-act="modes">'+ico(s.exam?'cup':'team')+(s.exam?'Exam':'Training')+'</button>';
  life.idle();
  $('hint').innerHTML='<button class="bubble" data-act="investigate">'+ico('box')+'<strong>Cost of a Mistake</strong></button>';
@@ -110,7 +114,7 @@ function scorecard(f){
  return '<div class="score">'+ico(f.pass?'cup':'clip')+'<div><h3>'+(f.exam?(f.pass?'Exam passed':'Exam failed'):(f.pass?'Training passed':'Keep practicing'))+'</h3>'+f.good+' of '+f.jobs.length+' correct · '+f.score+'%</div></div>'+row('Critical errors',f.critical)+(!f.exam?row('Hints',f.hints):'')+'<span class="detail">Score at least 90% with no critical mistakes to pass.</span>'
 }
 function ledger(f){
- return '<div class="moneybook">'+row('Sales / returns',f.volume+' / '+f.returns)+row('Net sales',money(f.turnover))+row('Store income · 4%',money(f.fee))+(f.branches?row('Branch income before rent',signed(f.branches)):'')+row('Total rent',signed(-f.rent))+row('Staff',signed(-f.pay))+row('Internet and supplies',signed(-f.other))+row('Mistake costs',signed(-f.loss))+(f.event?row(f.event[0],signed(-f.event[3])):'')+(f.payment?row('Loan payment',signed(-f.payment)):'')+life.accounts(f)+row('Net change',signed(f.net),'total '+(f.net<0?'negative':'positive'))+row('Closing balance',money(f.closing??s.cash))+'</div>'
+ return network79.detail(f)+'<div class="moneybook">'+row('Sales / returns',(f.biz?.units??f.volume)+' / '+f.returns)+row('Net sales',money(f.turnover))+row('Store incl. premium',money(f.fee))+(f.branches?row('Branch income before rent',signed(f.branches)):'')+row('Total rent',signed(-f.rent))+row('Staff',signed(-f.pay))+row('Operating costs',signed(-f.other))+row('Mistake costs',signed(-f.loss))+(f.event?row(f.event[0],signed(-f.event[3])):'')+(f.payment?row('Loan payment',signed(-f.payment)):'')+life.accounts(f)+row('Net change',signed(f.net),'total '+(f.net<0?'negative':'positive'))+row('Closing balance',money(f.closing??s.cash))+'</div>'
 }
 function showSummary(){
  let f=s.last;
@@ -132,10 +136,10 @@ function career(){
 }
 function showFinance(){
  let f=fixed(s);
- openPanel('finance','coin','Finances',row('Cash',money(s.cash))+row('Wallet',money(profile(s).wallet))+life.forecast()+row('Loan balance',money(s.due||0))+(s.due?row('Payment per shift',money(Math.min(s.due,1100)))+(s.cash>=s.due?btn('repay','Repay loan · '+money(s.due),'plain'):''):btn('bank','Game loan · 15 000 ₽','plain'))+'<div class="detail">Three negative closing balances in a row mean bankruptcy. These are fictional rates.</div>'+row('Rent per shift',signed(-f.rent))+row('Payroll',signed(-f.pay))+row('Internet and supplies',signed(-f.other))+row('Branch income before rent',signed(f.branches))+'<p>The main store earns 4% of net sales. Game tax is 4.5% of income including branches. Location, fatigue and ratings affect traffic. Mistakes can turn a profit into a loss.</p><span class="detail">All rates, costs and daily earnings are fictional.</span>'+(s.last?btn('last','Last report'):''))
+ openPanel('finance','coin','Finances',network79.tabs()+row('Cash',money(s.cash))+row('Wallet',money(profile(s).wallet))+life.forecast()+row('Loan balance',money(s.due||0))+(s.due?row('Payment per shift',money(Math.min(s.due,1100)))+(s.cash>=s.due?btn('repay','Repay loan · '+money(s.due),'plain'):''):btn('bank','Game loan · 15 000 ₽','plain'))+'<div class="detail">Three negative closing balances in a row mean bankruptcy. These are fictional rates.</div>'+row('Rent per shift',signed(-f.rent))+row('Payroll',signed(-f.pay))+row('Operating costs',signed(-f.other))+row('Branch income before rent',signed(f.branches))+'<p>The main store earns 4% of completed sales plus ₽9 per oversized order. Game tax is 4.5% of income including branches. Location, fatigue and ratings affect traffic. Mistakes can turn a profit into a loss.</p><span class="detail">All rates, costs and daily earnings are fictional.</span>'+(s.last?btn('last','Last report'):''))
 }
 function showShop(which){
- const team=which==='team';let html=(team?btn('career','Career · '+ranks[s.level||0],'plain'):'')+row('Cash',money(s.cash))+(s.phase==='idle'?'':'<div class="panelnote">Shop between shifts.</div>');
+ const team=which==='team';let html=network79.tabs()+(team?btn('career','Career · '+ranks[s.level||0],'plain'):'')+row('Cash',money(s.cash))+(s.phase==='idle'?'':'<div class="panelnote">Shop between shifts.</div>');
  for(const [k,[name,description,cost,icon]] of Object.entries(shop).slice(team?0:3,team?3:6)){
  let owned=has(s,k),locked=s.phase!=='idle'||s.cash<cost;
  html+=entry(icon,name,description,owned?(team&&s.phase==='idle'?btn('dismiss:'+k,'Dismiss','plain small'):ico('check')):'<button class="modalbtn small" '+(locked?'disabled ':'')+'data-act="buy:'+k+'">'+money(cost)+'</button>')
@@ -144,22 +148,14 @@ function showShop(which){
  html+='<span class="detail">'+(team?'Pay a hiring fee once. One clerk already works each shift for 2 100 ₽.':'Upgrades last for the entire game.')+'</span>';
  openPanel(which,team?'team':'up',team?'Staff':'Upgrades',html)
 }
-function showMap(){
- let html=btn('sites','Main store · '+venues[profile(s).site][0],'plain')+row('Stores open',s.n+' of 5')+row('Cash',money(s.cash));
- zones.forEach(([name,cost,rent,inc],i)=>{
- const unlocked=i===s.n&&s.phase==='idle'&&s.cash>=cost;
- html+=entry('store',name,i?'Per shift +'+money(inc-rent+(has(s,'manager')?350:0))+' after rent':venues[profile(s).site][0]+' · rent '+money(rent+venues[profile(s).site][2]),i<s.n?ico('check'):'<button class="modalbtn small" '+(unlocked?'':'disabled ')+'data-act="buy:branch">'+money(cost)+'</button>')
- });
- html+='<span class="detail">Open districts in order between shifts. Branches run automatically.</span>';
- openPanel('map','map','District map',html)
-}
+function showMap(){network79.map()}
 function showRank(){
  let table=standings(s);
  openPanel('rank','cup','Chain rankings',btn('league','Speed sorting')+btn('daily','Daily goals and rewards','plain')+table.map(([name,val],i)=>row((i+1)+'. '+name,money(val),name==='Your chain'?'me':'')).join('')+'<span class="detail">Capital is cash plus investments in branches, staff and upgrades, minus debt. Your rivals are virtual.</span>')
 }
 function showTask(){
  const m=missions[s.task];
- let html='<p>Open all 5 stores and reach first place in the rankings.</p>';
+ let html='<p>Open the first 5 stores and reach first place in the rankings.</p>';
  if(m){
  html+=row(m[0],Math.min(m[1],s[m[2]])+' / '+m[1],'total')+row('Reward',money(m[3]),'positive');
  if(s[m[2]]>=m[1]&&s.phase==='idle')html+=btn('claim','Claim reward');
@@ -187,7 +183,7 @@ function modes(){
  openPanel('modes','team','Shift mode',entry('clip','Training','Customer chats, stock checks and a late delivery. Hints available.',btn('mode:0',s.exam?'Select':'Selected','small'))+entry('cup','Exam','No hints or retries. Results at closing.',btn('mode:1',s.exam?'Selected':'Select','small'))+row('Exams passed',s.passes)+'<p class="detail">Get at least 90% right and avoid critical mistakes. Both modes affect your balance.</p>')
 }
 function checkWin(){
- if(s.phase==='idle'&&!s.done&&s.n===5&&standings(s)[0][0]==='Your chain'){
+ if(s.phase==='idle'&&!s.done&&s.n>=5&&standings(s)[0][0]==='Your chain'){
  s.done=true;save();tone('win');openPanel('victory','cup','Empire built!','<p>Five districts, first place and '+money(standings(s)[0][1])+' in capital. Your chain took the lead on day '+s.day+'!</p>'+row('Correct calls',s.correct)+row('Disputes won',s.wins)+btn('close','Resume game')+btn('reset','New game','plain'))
  }
 }
@@ -246,7 +242,7 @@ function act(action){
  case 'claim':{let val=claim(s);if(val){closePanel();render();tone('win');toast('Goal complete! '+signed(val));checkWin()}break}
  case 'team':case 'up':showShop(a);break;
  case 'task':showTask();break;
- case 'map':showMap();break;
+ case 'biz':network79.act79(k);break;case 'map':showMap();break;
  case 'rank':showRank();break;
  case 'menu':showMenu();break;
  case 'report':showReport();break;
@@ -277,7 +273,7 @@ document.addEventListener('keydown',e=>{
 $('leaves').innerHTML=Array.from({length:13},(_,i)=>'<i style="left:'+(i%2?i*1.3:99-i*1.4)+'%;animation-delay:-'+i*1.83+'s;animation-duration:'+(6+i%6)+'s"></i>').join('');
 
 motion.start();render();checkWin();
-for(const name of sheets){const bg=new Image();bg.src=name+'.webp'}
+if(!navigator.connection?.saveData) window.setTimeout(()=>{if(!document.hidden&&s.phase==='idle'){const bg=new Image();bg.src='work.webp'}},500)
 
 window.gamePause=v=>{
  window.gamePaused=v;document.getElementById("app").inert=v

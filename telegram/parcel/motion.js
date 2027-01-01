@@ -98,10 +98,10 @@ function surface(root,w,h){
 function loop(root,paint){
  let last=0,elapsed=0;
  function draw(now){
-  if(!root.isConnected)return;
+  if(!root.isConnected||root.id==="scene"&&root!==$("scene"))return;
   if(document.hidden||window.ygPaused||modal||(!document.getElementById('story').hidden&&!root.closest('#story'))||root.closest('[hidden]')){last=0;setTimeout(()=>{if(root.isConnected)requestAnimationFrame(draw)},150);return}
   requestAnimationFrame(draw);
-  if(now-last<32)return;
+  if(now-last<(root.id==="scene"&&innerWidth<600?41:32))return;
   const dt=last?Math.min(.065,(now-last)/1000):0;last=now;elapsed+=dt;
   paint(elapsed,dt)
  }
@@ -112,13 +112,15 @@ function street(){
  loop(root,(t)=>{
   const w=root.clientWidth,h=root.clientHeight;
   if(!w||!h)return;
-  const height=1024*h/w;
-  if(c.canvas.height!==Math.round(height))c.canvas.height=Math.round(height);
+  const height=1024*h/w,ratio=w<600?Math.min(1,Math.max(.55,w*1.65/1024)):1;
+  if(c.canvas.width!==Math.round(1024*ratio))c.canvas.width=Math.round(1024*ratio);
+  if(c.canvas.height!==Math.round(height*ratio))c.canvas.height=Math.round(height*ratio);
+  c.setTransform(ratio,0,0,ratio,0,0);
   c.clearRect(0,0,1024,height);
   if(reduced.matches)return;
   const portrait=w/h<=.8,feet=portrait?height*.72:height/2+Math.max(height,576)*.29;
   const z=portrait?5:Math.min(3.5,height/160);
-  person(c,((t*67+820)%1230)-100,feet,z,4,t*7,1,true,true,t);
+  network79.street(c,t,feet,z);person(c,((t*67+820)%1230)-100,feet,z,4,t*7,1,true,true,t);
   person(c,1124-((t*52+835)%1260),feet-z*7,z*.87,1,t*6,-1,false,true,t);
  })
 }

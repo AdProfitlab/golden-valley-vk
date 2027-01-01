@@ -14,7 +14,7 @@ const has=(s,name)=>s.items.includes(name),rand=n=>Math.floor(Math.random()*n);
 function shuffle(list){const a=list.slice();for(let i=a.length-1;i>0;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 function fixed(s){
  let rent=zones.slice(0,s.n).reduce((n,z)=>n+z[2],0),pay=2100+600*has(s,'helper')+450*has(s,'manager')+220*has(s,'lawyer'),branches=zones.slice(0,s.n).reduce((n,z)=>n+z[3],0)+(s.n-1)*350*has(s,'manager');
- rent+=venues[s.life?.site||0][2];return {rent,pay,branches,other:370}
+ rent+=venues[s.life?.site||0][2];const q=network79.terms(s);return {rent,pay:pay+q.staff,branches:q.branches,other:370+45*(s.n-1)+q.transport}
 }
 function card(scene,time,place,title,question,choices,note,cost=500,critical=false,kind='one',count=1){
  const options=shuffle(choices),correct=choices.slice(0,count).map(x=>options.indexOf(x));
@@ -151,7 +151,7 @@ function settle(s){
  f.volume=Math.max(50,f.volume-3*errors);
  f.turnover=(f.volume-f.returns)*f.average;
  f.fee=Math.round(f.turnover*.04);
- f.payment=Math.min(s.due||0,1100);
+ network79.settle79(s,f);f.payment=Math.min(s.due||0,1100);
  s.due=(s.due||0)-f.payment;
  f.tax=Math.round((f.fee+f.branches)*.045);
  f.net=f.fee+f.branches+(f.extra||0)-f.tax-f.rent-f.pay-f.other-f.loss-f.payment-(f.event?.[3]||0);
@@ -161,7 +161,7 @@ function settle(s){
  if(f.pass&&f.exam)s.passes++;
  s.last=f;s.shift=null;s.phase='summary';
  const level=progress(s);if(level>(s.level||0))f.promoted=ranks[level];
- s.level=level;finishLife(s,f);
+ s.level=level;finishLife(s,f);network79.end(s,f);
  s.red=s.cash<0?(s.red||0)+1:0;
  s.failed=s.red>=3;
 }
@@ -170,10 +170,10 @@ function purchase(s,key){
  if(s.phase!=='idle')return false;
  if(key==='branch'){
  if(s.n>=zones.length||s.cash<zones[s.n][1])return false;
- s.cash-=zones[s.n][1];s.n++;
+ return false;
  }else{
  const p=shop[key];if(!p||s.cash<p[2]||has(s,key))return false;
- s.cash-=p[2];s.items.push(key);s[p[3]==='team'||key==='lawyer'?'staff':'upgrades']++;
+ network79.get(s).spend+=p[2];s.cash-=p[2];s.items.push(key);s[p[3]==='team'||key==='lawyer'?'staff':'upgrades']++;
  }
  return true
 }
@@ -229,7 +229,7 @@ function setupShift(s){
  f.volume+=v[3]-Math.max(0,v[4]-Math.floor((s.rating-450)/10))+(l.owned.includes('paint')?4:0)+l.decor.length;
  const tired=Object.keys(l.wear).filter(k=>has(s,k)&&l.wear[k]>=70);
  f.fatigue=(l.energy<35?9:0)+tired.length*4;
- f.volume-=f.fatigue;
+ f.volume-=f.fatigue;network79.begin(s,f);
  if(s.exam)f.volume+=6; // extra orders in the shorter exam format
  if(f.fatigue)f.journal.push('Fatigue · missed orders '+f.fatigue);
  if(s.exam)f.side.incident=true

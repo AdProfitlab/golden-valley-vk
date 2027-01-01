@@ -27,7 +27,7 @@ function path(start,to){
 }
 function populate(board,f,k,count){
  const c=motion.surface(board,900,600),courier=k<=2||k===8||life.sideNeeded()==='late';
- const hero={dir:0,walking:false,phase:0},queue=[],still=motion.reduced.matches;
+ let delivered79=false;const hero={dir:0,walking:false,phase:0},queue=[],still=motion.reduced.matches;
  const slots=[[50,79],[61,83],[71,89]];let arrival=0,index=0;
  const add=()=>queue.push({type:[1,3,2,5][index++%4],x:55,y:still?80:106,held:false,wait:0});
  if(still)for(let i=0;i<count;i++)add();
@@ -38,9 +38,11 @@ function populate(board,f,k,count){
   const sprite=(x,y,i,dir,walk,box,pose=0,phase=t*9)=>{
    draw.push([y,()=>motion.person(c,x*9,y*6,i?3.02:3.25,i,phase,dir,box,walk,still?0:t,pose)])
   };
-  if(courier){
+  network79.floor(c,t,sprite,k,still);if(courier){
    const p=still?1:Math.min(1,t*.41),x=43-18*p,y=105-22*p;
-   sprite(x,y,4,p<1?-1:1,p<1,true,Math.max(0,Math.sin(t*2)))
+   if(p===1&&!delivered79&&!still){delivered79=true;sound.fx('parcel')}
+   if(p===1)motion.parcel(c,173,480,3.1);
+   sprite(x,y,4,p<1?-1:1,p<1,p<1,Math.max(0,Math.sin(t*2)))
   }
   if(queue.filter(q=>!q.leaving).length<count&&t>=arrival){add();arrival=t+1.25}
   let slot=0;
@@ -56,7 +58,7 @@ function populate(board,f,k,count){
      const p=(q.wait-2.25)/.85;
      motion.parcel(c,526-75*p,316+124*p-40*Math.sin(Math.PI*p),3.2);reach=Math.sin(Math.PI*p)
     }
-    if(q.wait>=3.1)q.held=true;
+    if(q.wait>=3.1&&!q.held){q.held=true;sound.fx('parcel')}
     if(q.wait>=3.35)q.leaving=true
    }
    const dir=dist<.4?2:Math.abs(dx)>Math.abs(dy)*.55?Math.sign(dx):dy<0?2:0;
@@ -76,7 +78,7 @@ function renderHall(){
  const f=s.shift,k=s.step,late=life.sideNeeded()==='late';
  const j=late?{time:'20:30',title:'Поздняя поставка'}:f.jobs[k],target=late?4:route[k],area=zones[target];
  f.pos??=[50,88];
- const guests=k<3||k===10?0:k===9?3:k===6?2:1;
+ const guests=k<3||k===10?0:Math.min(3,(k===9?3:k===6?2:1)+(f.biz?.sale?1:0));
  $('sim').dataset.step='floor';$('sim').classList.remove('answered');
  $('sim').innerHTML='<section id="field"><div id="room" role="group" aria-label="Помещение ПВЗ">'+zones.map(([name,x,y],i)=>'<button class="pin '+(i===target?'nextspot':'')+'" data-zone="'+i+'" style="left:'+x+'%;top:'+y+'%">'+name+'</button>').join('')+'</div></section><div class="desk" id="desk"><div class="deskhead"><div><strong>День '+s.day+' · '+j.time+'</strong><button class="hallmenu" data-act="menu">'+ico('gear')+' Меню</button></div><time class="walltime"></time><div class="pips">'+f.jobs.map((_,i)=>'<i class="'+(i<k?(f.exam?'recorded':f.results[i].ok?'good':'bad'):i===k?'current':'')+'"></i>').join('')+'</div></div><div class="paper"><div class="line">'+ico('team')+'В очереди · '+guests+'<span>'+(k+1)+' / 11</span></div><h2>'+j.title+'</h2>'+(k===0&&f.event?'<div class="tip">'+f.event[0]+' · '+f.event[1]+'</div>':'')+'<div id="directions" class="question" aria-live="polite">Веди пальцем по полу или выбери зону «'+area[0]+'».</div><button id="toZone" class="modalbtn">'+ico('play')+'Идти · '+area[0]+'</button><button class="linkbtn" data-act="talk">Диалог с покупателем</button></div></div>';
  $('room').insertAdjacentHTML('afterbegin',life.roomDecor());
