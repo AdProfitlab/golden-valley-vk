@@ -284,3 +284,9 @@ header:has(#bell31:not([hidden])) .brand{width:44%;flex-shrink:1}
 #myID22.plusID25[data-theme="2"] .avatar{box-shadow:0 0 0 3px #eca5ff}
 #myID22.plusID25[data-theme="1"]:before{content:"❄ GROMSHIFT PLUS";background:#71f1dd}
 #myID22.plusID25[data-theme="2"]:before{content:"✦ GROMSHIFT PLUS";background:#ecaeff}
+
+.avatar[data-ring="4"]{border-color:#a2ffec;box-shadow:0 0 0 3px #1fb296,0 0 18px #21cf96}
+.avatar[data-ring="5"]{border-color:#ffe687;box-shadow:0 0 0 3px #ff804a,0 0 18px #fb487d}
+#spot90[hidden]{display:none}#spot90,#profile90{border-color:var(--accent90)}#profile90 .game90{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:12px;margin:8px 0;border:1px solid #b8eaff36;background:#102f58;color:white;border-radius:14px;font-size:15px;font-weight:700}
+.game90 small{display:block;margin-top:6px;color:#bcd2f5}.game90 b{font-size:23px;color:var(--accent90)}
+.cal90{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:8px 0 16px}.cal90 span{background:#29405a;border-radius:5px;padding:5px 0;text-align:center;font-size:11px}.cal90 .played{background:#286ccd}.cal90 .done{background:#52ecd9;color:#063243}

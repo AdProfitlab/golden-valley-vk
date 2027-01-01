@@ -192,7 +192,7 @@ async function open(game,en){
   current.timer=setTimeout(fail,15000)
   retry.hidden=true
   label.textContent=en?'Loading…':'Загрузка…'
-  frame.src=(window.valleySync?'':'telegram/')+game+(en?'/en.html':'/index.html')+'?v='+(game==='parcel'?'parcel79':'roads48')
+  frame.src=(window.valleySync?'':'telegram/')+game+(en?'/en.html':'/index.html')+'?v='+(game==='parcel'?'parcel79':'release90')
  }
  retry.onclick=start
  frame.onerror=fail
@@ -201,7 +201,7 @@ async function open(game,en){
   try{
    if(!frame.contentWindow.gamePause)return fail()
    clearTimeout(current.timer)
-   frame.hidden=false;notice.hidden=true
+   try{window.grom90?.dress(frame.contentDocument,game)}catch{};frame.hidden=false;notice.hidden=true
    window.dispatchEvent(new CustomEvent('arcBegin',{detail:game==='parcel'?1:2}))
    pause(portal.paused||document.hidden)
   }catch{fail()}

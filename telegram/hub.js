@@ -623,7 +623,7 @@ function updateClub(action='status',params={}){
   try{
    const data=await clubCall(action,params)
    if(!Number.isSafeInteger(data.xp)||!Number.isSafeInteger(data.coins))throw Error()
-   const oldLevel=member&&clubLevel();if(member&&data.admin37===undefined){data.admin37=member.admin37;data.events37=member.events37}if(!data.prizes&&member&&member.week===data.week)data.prizes=member.prizes;member=data;clubError=''
+   const oldLevel=member&&clubLevel();if(member&&data.admin37===undefined){data.admin37=member.admin37;data.events37=member.events37;data.partner=member.partner}if(!data.prizes&&member&&member.week===data.week)data.prizes=member.prizes;member=data;clubError=''
    if(data.prize)clubNotice='+'+data.prize+' G-Coins'+(data.prizeXP?' · +'+data.prizeXP+' XP':'')
    if(oldLevel&&clubLevel()>oldLevel)clubNotice=(data.prize?clubNotice+' · ':'')+t('Новый уровень ','Level up! ')+clubLevel()+' ★'
    if(action==='claim'&&!data.prize)clubNotice=t('Прогресс обновлён','Progress refreshed')
@@ -769,7 +769,50 @@ function bell31(){
  }
  if(box)box.innerHTML=items.map(([id,msg])=>clubButton(id,msg+' ›')).join('')||'<p>'+t('Пока нет новых наград','No new rewards yet')+'</p>'
 }
-function paintClub(){
+const skin90=()=>member?.frame||0
+const skinNames90=()=>en?['Classic','Gold','Quartz','Ice','Lagoon','Sunset']:['Классика','Золото','Кварц','Лёд','Лагуна','Закат']
+const palette90=['','#ffc94a','#ee97ff','#63e9ff','#45edbe','#ff9569']
+window.grom90={
+ cup(){if(!perks.enabled)throw Error();return clubCall('week',{lane:2})},
+ dress(doc,game){
+ const i=skin90(),c=palette90[i],style=doc.getElementById('look90')||doc.createElement('style')
+ style.id='look90';if(!style.isConnected)doc.head.append(style)
+ style.textContent=!c?'':game==='candy'?'#grid,#who{box-shadow:0 0 0 2px '+c+',0 7px 20px #271f5326} body{background:linear-gradient(150deg,'+c+',#e9daff 56%,#fff3cd)}#add{background:'+c+'}':'#panel,.dock,.desk,.hud{outline:2px solid '+c+';outline-offset:-3px}#app .primary{background:linear-gradient(#fff6ba,'+c+')}'
+ }
+}
+function display90(){
+ const i=skin90(),color=palette90[i]
+ const layout=root.querySelector('.layout')
+ if(layout)layout.style.setProperty('--accent90',color||'#56e8f8')
+ const skin=document.getElementById('lookValley90')||document.createElement('style')
+ if(!skin.isConnected){skin.id='lookValley90';document.head.append(skin)}
+ skin.textContent=color?'#mapbtn,#tip,#board45,#ride38{outline:2px solid '+color+';outline-offset:-2px}':''
+ let box=root.querySelector('#profile90'),m=member
+ if(box){
+ let state
+ try{state=JSON.parse(localStorage[valleySync.key]||'null')}catch{}
+ const read=(n,key)=>{try{return JSON.parse(JSON.parse(localStorage[valleySync.key+'_'+n]||'{}').data[key])}catch{return null}}
+ const p=read('parcel','pvz.empire.v2'),c=read('candy','sweets')
+ let lines=[state?t('Этап ','Stage ')+(state.phase||0)+t(' · кварталы ',' · districts ')+(state.econ71?.houses||0):'',p?t('ПВЗ ','Stores ')+p.n+'/10 · '+t('День ','Day ')+p.day:'',c?t('Уровень ','Level ')+((c.lvl||0)+1)+t(' · спринт ',' · sprint ')+(c.best90||0):'']
+ box.innerHTML='<h2>'+t('Мой прогресс','My progress')+'</h2><small>'+t('На этом устройстве','On this device')+'</small>'+clubGames().map((name,i)=>'<button class="game90" data-action="'+clubIds[i]+'"><span>'+name+'<small>'+esc37(lines[i]||t('Начать','Start'))+'</small></span><b>'+(m?.tasks&(1<<i)?'✓':'›')+'</b></button>').join('')+(m?'<p>'+coin(m.coins)+' · '+t('Игровых дней','Days played')+' '+m.days+'</p>':'')+clubButton('wardrobe',t('Темы трёх игр','Three-game themes'))
+ }
+ const slot=root.querySelector('#spot90')
+ if(slot){
+ let a=m?.partner;slot.hidden=!a||m.day>=a.until_day
+ if(!slot.hidden)slot.innerHTML='<small>'+t('Реклама · партнёрское задание','Ad · partner quest')+'</small><h2>'+esc37(a.title.slice(3))+'</h2><p>'+t('Выполни задание дня в любой игре.','Complete a daily play quest in any game.')+' · '+coin(a.amount)+'</p><button class="clubNav" data-tab="9">'+t('К подаркам','View rewards')+' ›</button>'
+ }
+}
+function retention90(d){
+ if(!d.retention)return ''
+ return '<section><h2>'+t('Возвращаемость','Retention')+' · '+d.span+' '+t('дн.','days')+'</h2><p>'+t('Игроки, вернувшиеся в ту же игру через 1 и 7 дней после первого запуска. Только завершённые дни UTC.','Players returning to the same game 1 and 7 days after their first play. Completed UTC days only.')+'</p>'+clubGames().map((v,i)=>'<h3>'+v+'</h3><div class="pair">'+[1,7].map((k,j)=>{let r=d.retention[i+3*j];return tile37(r.cohort?Math.round(r.retained*100/r.cohort)+'%':'—','D'+k+' · '+r.retained+'/'+r.cohort)}).join('')+'</div>').join('')+'</section>'
+}
+function plus90(d){
+ if(!d.history?.length)return ''
+ const days=new Map(d.history.map(x=>[x.day,x]))
+ return '<section><h2>Plus · '+t('Календарь активности','Activity calendar')+'</h2><p>'+t('30 дней UTC · бирюзовый цвет означает выполненное задание, синий — запуск.','30 UTC days · teal for completed quests, blue for launches.')+'</p>'+clubGames().map((n,i)=>'<b>'+n+'</b><div class="cal90">'+Array.from({length:30},(_,j)=>{let k=d.day-29+j,a=days.get(k);return '<span title="'+date37(k)+'" class="'+(a?.tasks&(1<<i)?'done':a?.starts&(1<<i)?'played':'')+'">'+new Date(k*86400000).getUTCDate()+'</span>'}).join('')+'</div>').join('')+'</section>'
+}
+
+function paintClub(){display90();
  const manage=root.querySelector('#manage37')
  if(manage)manage.hidden=!member?.admin37
  const card=root.querySelector('#myID22')
@@ -814,7 +857,7 @@ function paintClub(){
   if(d.titles)content=clubButton('wardrobe',t('Эмблемы, звания и рамки','Emblems, titles and frames'))+content
  }else if(clubView==='wardrobe'){
   content=d.titles?style22(d):''
-  content+='<section><h2>'+t('Рамки профиля','Profile frames')+'</h2><div class="medals">'+[0,30,75,150].map((cost,i)=>'<div><div class="avatar" data-ring="'+i+'" style="'+sprite(1130,22,90,90)+'"></div>'+clubButton('frame'+i,d.frame===i?'✓':d.owned&(1<<i)?t('Надеть','Equip'):coin(cost),d.frame===i||(!(d.owned&(1<<i))&&cost>d.coins))+'</div>').join('')+'</div><small>'+t('Покупка за игровые G-Coins. Рамка останется у тебя.','Spend in-game G-Coins to own a frame permanently.')+'</small></section>'
+  content+='<section><h2>'+t('Темы и рамки','Themes and frames')+'</h2><div class="medals">'+[0,30,75,150,90,120].map((cost,i)=>'<div><div class="avatar" data-ring="'+i+'" style="'+sprite(1130,22,90,90)+'"></div><small>'+skinNames90()[i]+'</small>'+clubButton('frame'+i,d.frame===i?'✓':d.owned&(1<<i)?t('Надеть','Equip'):coin(cost),d.frame===i||(!(d.owned&(1<<i))&&cost>d.coins))+'</div>').join('')+'</div><small>'+t('Одна покупка для профиля и трёх игр. Без влияния на очки.','One purchase for your profile and all three games. No score advantage.')+'</small></section>'
  }else{
   content=cup22()
  }
@@ -921,7 +964,10 @@ async function clubClick(key){
      }
     }
    }
-  }else if(key.startsWith('frame'))await updateClub('frame',{frame:Number(key.slice(-1))})
+  }else if(key.startsWith('frame')){
+    let i=Number(key.slice(-1)),cost=[0,30,75,150,90,120][i]
+    if(!cost||member.owned&(1<<i)||confirm(skinNames90()[i]+' · '+cost+' G-Coins?'))await updateClub('frame',{frame:i})
+  }
   else{
    await updateClub(key==='refresh'?'status':key)
    if(key==='wheel')await animate34(wheel,0)
@@ -952,14 +998,14 @@ function clans37(d){
 }
 function personal37(d){
  const s=d.stats
- return '<section><small>GromShift · #'+d.player+'</small><h2>'+t('Мои подарки','My rewards')+'</h2>'+d.offers.map(o=>'<p>'+esc37(o.title||t('Подарок от команды','Team gift'))+' · '+date37(o.until_day)+' UTC</p>'+btn37('redeem','+'+o.amount+' G-Coins',o.code)).join('')+field37('code',t('Промокод','Promo code'),24)+btn37('redeem',t('Активировать','Redeem'))+'</section><section><h2>GromShift PLUS</h2>'+(s?'<small>'+t('Мои задания · 30 дней','My quests · 30 days')+'</small><div class="nums">'+['v','p','c'].map((k,i)=>tile37(s[k]||0,clubGames()[i])).join('')+'</div><p>'+t('Дней в игре','Days played')+' · '+s.days+'</p><h2>'+t('Стиль профиля','Profile style')+'</h2>'+(en?['Solar','Polar','Nebula']:['Солнце','Полярное сияние','Туманность']).map((v,i)=>btn37('style',(d.style37===i?'✓ ':'')+[' ☀ ',' ❄ ',' ✦ '][i]+v,i)).join(''):'<p>'+t('Личная статистика за 30 дней, три оформления профиля и второе вращение без рекламы.','30-day personal stats, three profile styles and an ad-free second spin.')+'</p><button data-tab="3">'+t('В магазин','Shop')+' ›</button>')+'</section>'
+ return plus90(d)+'<section><small>GromShift · #'+d.player+'</small><h2>'+t('Мои подарки','My rewards')+'</h2>'+d.offers.map(o=>'<p>'+((o.title||'').startsWith('AD:')?t('Реклама · выполни задание дня · ','Ad · complete a daily quest · '):'')+esc37((o.title||'').replace(/^AD:/,'')||t('Подарок от команды','Team gift'))+' · '+date37(o.until_day)+' UTC</p>'+btn37('redeem','+'+o.amount+' G-Coins',o.code)).join('')+field37('code',t('Промокод','Promo code'),24)+btn37('redeem',t('Активировать','Redeem'))+'</section><section><h2>GromShift PLUS</h2>'+(s?'<small>'+t('Мои задания · 30 дней','My quests · 30 days')+'</small><div class="nums">'+['v','p','c'].map((k,i)=>tile37(s[k]||0,clubGames()[i])).join('')+'</div><p>'+t('Дней в игре','Days played')+' · '+s.days+'</p><h2>'+t('Стиль профиля','Profile style')+'</h2>'+(en?['Solar','Polar','Nebula']:['Солнце','Полярное сияние','Туманность']).map((v,i)=>btn37('style',(d.style37===i?'✓ ':'')+[' ☀ ',' ❄ ',' ✦ '][i]+v,i)).join(''):'<p>'+t('Личная статистика за 30 дней, три оформления профиля и второе вращение без рекламы.','30-day personal stats, three profile styles and an ad-free second spin.')+'</p><button data-tab="3">'+t('В магазин','Shop')+' ›</button>')+'</section>'
 }
 function admin37(d){
  const num=(k,l,v)=>field37(k,l,10,v,true)
- return '<div class="nums">'+tile37(d.today,t('Сегодня','Today'))+tile37(d.players,t('Игроки','Players'))+tile37(d.teams,t('Кланы','Clans'))+'</div><section><h2>'+t('Аудитория и Stars','Audience & Stars')+'</h2><div class="pair">'+btn37('period','7 '+t('дней','days'),7)+btn37('period','30 '+t('дней','days'),30)+'</div><p class="report">'+esc37(d.stats)+'</p><details><summary>'+t('Источники трафика','Traffic sources')+'</summary><p class="report">'+esc37(d.promo)+'</p></details></section>'+
+ return retention90(d)+'<div class="nums">'+tile37(d.today,t('Сегодня','Today'))+tile37(d.players,t('Игроки','Players'))+tile37(d.teams,t('Кланы','Clans'))+'</div><section><h2>'+t('Аудитория и Stars','Audience & Stars')+'</h2><div class="pair">'+btn37('period','7 '+t('дней','days'),7)+btn37('period','30 '+t('дней','days'),30)+'</div><p class="report">'+esc37(d.stats)+'</p><details><summary>'+t('Источники трафика','Traffic sources')+'</summary><p class="report">'+esc37(d.promo)+'</p></details></section>'+
  '<section><h2>'+t('События и подарки','Events and gifts')+'</h2>'+field37('code',t('Код · A–Z, 0–9, 4–24 знака','Code · A–Z, 0–9, 4–24 chars'),24)+
  '<div class="pair">'+num('amount','G-Coins · 1–500',10)+num('days',t('Дней UTC · 1–30','UTC days · 1–30'),2)+'</div>'+num('cap',t('Лимит активаций','Claim limit'),100)+btn37('promo',t('Создать промокод','Create promo code'))+
- field37('title',t('Текст в уведомлениях','Inbox message'),90)+btn37('event',t('Запустить событие для всех','Launch public event'))+'</section>'+
+ field37('title',t('Текст в уведомлениях','Inbox message'),90)+btn37('event',t('Запустить событие для всех','Launch public event'))+'<p>'+t('Для рекламы заполни текст выше. Награда доступна за задание дня.','Enter sponsor copy above. A daily play quest unlocks the reward.')+'</p>'+btn37('partner',t('Партнёрская акция','Sponsor campaign'))+'</section>'+
  '<section><h2>'+t('Игрок','Player')+'</h2>'+num('player',t('Игровой номер','Player number'),'')+'<p>'+t('Для подарка укажи сумму и срок выше. Ограничения касаются кланов и подарков.','Set gift value and duration above. Restrictions cover clans and rewards.')+'</p>'+btn37('gift',t('Выдать подарок','Give gift'))+btn37('mute',t('Ограничить','Restrict'))+btn37('unmute',t('Снять ограничение','Restore access'))+'</section>'+
  '<section><h2>'+t('Активные предложения','Active offers')+'</h2>'+d.offers.map(x=>'<div class="row37"><span>'+esc37(x.code)+'<small>'+(x.recipient?'#'+x.recipient:esc37(x.title))+' · '+x.amount+' G-Coins · '+x.used+'/'+x.cap+'</small></span>'+btn37('close',t('Закрыть','Close'),x.code)+'</div>').join('')+'<p>'+t('Обращений за 7 дней','Tickets this week')+' · '+d.tickets+'</p><small>'+t('Ответы игрокам в @GromShiftSupportBot','Reply via @GromShiftSupportBot')+'</small><details><summary>'+t('История действий','Activity log')+'</summary>'+d.log.map(l=>'<p>'+new Date(l.at*1000).toISOString().slice(0,16)+' UTC · '+esc37(l.op)+(l.target?' #'+l.target:'')+'</p>').join('')+'</details></section>'
 }
@@ -984,8 +1030,12 @@ async function load37(b){
   if(['mute','unmute','gift'].includes(op)){data.player=+val('player');data.code=(b.dataset.key||=crypto.randomUUID().replaceAll('-','').slice(0,16).toUpperCase())}
   if(['gift','promo','event'].includes(op))Object.assign(data,{title:val('title'),amount:+val('amount'),days:+val('days'),cap:op==='gift'?1:+val('cap')})
  }
+ if(op==='partner'){
+  if(!val('title')||val('title').length>87){root.querySelector('#msg37').textContent=t('Текст от 1 до 87 символов','Use 1 to 87 characters');return}
+  Object.assign(data,{op:'event',title:'AD:'+val('title'),amount:+val('amount'),days:+val('days'),cap:+val('cap'),code:val('code').toUpperCase()})
+ }
  const msg=root.querySelector('#msg37')
- if(['leave','create','transfer','kick','event','gift','promo','mute','unmute','close'].includes(op)){
+ if(['leave','create','transfer','kick','partner','event','gift','promo','mute','unmute','close'].includes(op)){
   if(b.dataset.confirm!==JSON.stringify(data)){
    b.dataset.confirm=JSON.stringify(data);b.dataset.label||=b.textContent
    b.textContent=t('Подтвердить · ','Confirm · ')+b.dataset.label+(data.player?' #'+data.player:'')+(data.amount?' · '+data.amount+' × '+data.cap:'')
@@ -997,7 +1047,7 @@ async function load37(b){
  try{
   if(!member)await updateClub()
   const d=await clubCall(['team37','personal37','admin37'][mode-8],data)
-  if(d.ok&&mode!==10)await updateClub()
+  if(d.ok&&(mode!==10||op==='partner'||op==='close'))await updateClub()
   if(!area.isConnected)return
   d.query=data.search
   msg.textContent=d.ok==null?'':d.ok?t('✓ Готово','✓ Done'):t('Не выполнено. Проверь баланс, условия или повторное использование.','Not applied. Check balance, requirements or prior use.')
@@ -1024,13 +1074,13 @@ function render(){
  <span class="info"><strong>${title}</strong><span class="sub">${status}</span>
  <span class="progress"><i style="width:${story?100*complete38/200:xp%100}%"></i></span>
  <span class="cta"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 4Q5 1 8 3L21 11Q23 12 21 13L8 21Q5 23 5 20Z"/></svg>${playing?t('Продолжить','Continue'):t('Играть','Play')}</span></span></button>
- <h2>${t('Ещё игры','More games')}</h2>
+ <section hidden id="spot90"></section><h2>${t('Ещё игры','More games')}</h2>
  <div class="cards"><button data-action="parcel"><div style="${sprite(651,814,277,227)}"></div><b>${t('Империя ПВЗ','Parcel Pickup Empire')}</b><strong>▶ ${arcade.started('parcel')?t('Продолжить','Continue'):t('Играть','Play')}</strong></button>
  <button data-action="candy"><div style="${sprite(956,814,275,202)}"></div><b>${t('От конфеты до ракеты','From Candy to Rocket')}</b><strong>▶ ${arcade.started('candy')?t('Продолжить','Continue'):t('Играть','Play')}</strong></button></div>`,
  `<h1>${labels[1]}</h1><button class="clubNav" data-club="week">${t('🏆 Турнир недели','🏆 Weekly cup')} ›</button><section class="rank"><div class="choices">${['valley','parcel','candy'].map((g,i)=>'<button aria-pressed="'+(g===game)+'" data-game="'+g+'">'+[t('Долина','Valley'),t('ПВЗ','Parcels'),t('Конфеты','Candy')][i]+'</button>').join('')}</div><h2>${game==='parcel'?t('Империя ПВЗ','Parcel Pickup Empire'):game==='candy'?t('От конфеты до ракеты','From Candy to Rocket'):t('Золотая долина','Golden Valley')} · ${t('Топ','Top')} 20</h2><p>${game==='parcel'?t('Правильные операции за завершённые смены','Correct tasks in completed shifts'):game==='candy'?t('Лучший счёт за объединения и заказы','Best score for merges and orders'):t('Строительство, улучшения и этапы','Builds, upgrades and stages')}</p><div id="board" aria-live="polite"></div>${action('refresh',t('Обновить','Refresh'))}</section><section ${game==='valley'?'':'hidden'}><h2>${t('Уровень ','Level ')+level}</h2><p>${xp%100} / 100 XP</p>${action('awards',t('Достижения','Achievements'))}</section>`,
  `<h1>${labels[2]}</h1><button class="clubNav sky37" data-tab="8">${t('⚔ Кланы · Кубок недели','⚔ Clans · Weekly cup')} ›</button><button class="clubNav" data-club="circle">${t('Рейтинг друзей','Friends leaderboard')} ›</button><section class="prizes">${icon(2)}<h2>${t('Пригласи друзей','Invite friends')}</h2><div id="timer" hidden></div><div id="gifts"></div></section><section id="friends31" hidden></section>`,
  `<h1>${labels[3]}</h1><section class="prizes"><h2>${t('Бонус дня','Daily gift')}</h2><div id="timer" hidden></div><div id="gifts"></div></section>${perks.enabled?'<section class="prizes market"><div id="purchaseStatus" aria-live="polite"></div><div id="store"></div></section>':''}<section>${icon(3)}<h2>${t('Бонусы и костюмы','Rewards & outfits')}</h2><p>${t('Забирай бесплатные бонусы и открывай костюмы за уровни в «Золотой долине».','Claim free rewards and unlock outfits by leveling up in Golden Valley.')}</p>${action('openExtras',t('Посмотреть','View rewards'))}</section>`,
- `<h1>${labels[4]}</h1><button hidden id="manage37" class="clubNav sky37" data-tab="10">${t('Панель владельца','Owner dashboard')} ›</button><button class="clubNav" data-tab="9">${t('Подарки, промокоды и Plus','Gifts, promo codes & Plus')} ›</button><button id="clubBar" data-club="goals"></button><button class="clubNav" data-club="wardrobe">${t('Мой стиль','My style')} ›</button><button class="clubNav" data-club="style">${t('Достижения клуба','Club achievements')} ›</button><section><div class="avatar" style="${sprite(1130,22,90,90)}"></div><h2 id="name"></h2><div id="myID22"></div><p id="stats"></p>${action('awards',t('Достижения','Achievements'))}${action('learn',t('Как играть','How to play'))}${action('lang',t('Язык · English','Language · Русский'))}</section><p id="cloud" aria-live="polite"></p>${action("sync","")}`
+ `<h1>${labels[4]}</h1><button hidden id="manage37" class="clubNav sky37" data-tab="10">${t('Панель владельца','Owner dashboard')} ›</button><button class="clubNav" data-tab="9">${t('Подарки, промокоды и Plus','Gifts, promo codes & Plus')} ›</button><button id="clubBar" data-club="goals"></button><section id="profile90"></section><button class="clubNav" data-club="wardrobe">${t('Мой стиль','My style')} ›</button><button class="clubNav" data-club="style">${t('Достижения клуба','Club achievements')} ›</button><section><div class="avatar" style="${sprite(1130,22,90,90)}"></div><h2 id="name"></h2><div id="myID22"></div><p id="stats"></p>${action('awards',t('Достижения','Achievements'))}${action('learn',t('Как играть','How to play'))}${action('lang',t('Язык · English','Language · Русский'))}</section><p id="cloud" aria-live="polite"></p>${action("sync","")}`
  ]
  screens[7]='<button class="clubNav" data-tab="0">‹ '+t('Мои игры','Games')+'</button><h1>'+t('Уведомления','Notifications')+'</h1><section id="inbox31"></section>'
  screens[6]='<button class="clubNav" data-tab="0">‹ '+t('Мои игры','Games')+'</button><h1>'+t('Клуб GromShift','GromShift Club')+'</h1><div id="club"></div>'
@@ -1050,7 +1100,7 @@ function render(){
  if([2,3,7].includes(tab))perks.rewards();if(tab===7||tab===2||tab===4)updateClub()
  if(tab===3&&perks.enabled){shopNote(message);paintStore();loadShop()}
  if(tab===1)board()
- if(tab===4){
+ display90();if(tab===4){
   showCloud()
   root.querySelector('#name').textContent=user?.first_name||t('Игрок','Player')
   root.querySelector('#stats').textContent=$('stats').textContent
@@ -1084,7 +1134,7 @@ async function share(copyOnly){
 function init(cb){
  if(mounted)return
  mounted=true;notify=cb;returning=recall().choice!=null
- root.innerHTML='<link rel="stylesheet" href="catalog.css?v=club37"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="grom" data-tab="5">'+face+'Grom</button><button hidden id="bell31" data-tab="7"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11a7 7 0 0 1 14 0v3l2 4H3l2-4zM10 21h4M12 2v2"/></svg><b></b></button><button class="profile avatar"  data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
+ root.innerHTML='<link rel="stylesheet" href="catalog.css?v=release90"><div class="layout"><div class="scroll"><header><div class="brand" role="img" aria-label="GromShift Games" style="'+sprite(659,9,378,113)+'"></div><button class="grom" data-tab="5">'+face+'Grom</button><button hidden id="bell31" data-tab="7"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 11a7 7 0 0 1 14 0v3l2 4H3l2-4zM10 21h4M12 2v2"/></svg><b></b></button><button class="profile avatar"  data-tab="4" style="'+sprite(1130,22,90,90)+'"></button></header><aside></aside><main></main></div><nav></nav></div>'
  home.append(container)
  home.classList.add('hub')
  home.setAttribute('aria-label','GromShift Games')
