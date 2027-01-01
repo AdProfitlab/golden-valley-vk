@@ -24,7 +24,7 @@ function decode(raw){
     const f=a.finance40,valid=(arr,len)=>Array.isArray(arr)&&arr.length===len&&arr.every(n=>Number.isSafeInteger(n)&&n>=0)
     if(![f.total,f.last,f.batch].every(v=>valid(v,8)&&v[0]===v.slice(1).reduce((x,y)=>x+y,0))||!Number.isSafeInteger(f.services)||!f.plant||typeof f.plant!=='object'||Array.isArray(f.plant)||!Object.entries(f.plant).every(([k,v])=>/^(?:[0-9]|1[0-9]|2[0-8])$/.test(k)&&valid(v,4)))delete a.finance40
    }
-  if(a.crew56){let c=a.crew56;if(!Number.isFinite(c.time)||c.time<0||c.time>=360||![c.levels,c.managers,c.sales].every((a,i)=>Array.isArray(a)&&a.length===7&&a.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=[3,1,1e9][i])))return null}if(a.town52){
+  if(a.land60){let b=a.land60;if(!Number.isInteger(b.built)||b.built<0||b.built>100||![b.shops,b.lines].every((rows,k)=>Array.isArray(rows)&&rows.length===(k?25:3)&&rows.every(q=>Array.isArray(q)&&q.length===4+k&&q.every((x,j)=>Number.isFinite(x)&&x>=0&&(j===1-k?x<40:Number.isSafeInteger(x))))))return null}if(a.crew56){let c=a.crew56;if(!Number.isFinite(c.time)||c.time<0||c.time>=360||![c.levels,c.managers,c.sales].every((a,i)=>Array.isArray(a)&&a.length===7&&a.every(x=>Number.isSafeInteger(x)&&x>=0&&x<=[3,1,1e9][i])))return null}if(a.town52){
    const q=a.town52
    if(!Number.isFinite(q.clock)||q.clock<0||q.clock>=108||!Array.isArray(q.orders)||q.orders.length!==3||![q.gross,q.net,q.visits,...q.orders].every(v=>Number.isSafeInteger(v)&&v>=0)||q.net>q.gross)return null
   }
@@ -76,7 +76,7 @@ async function restore(){
   if(keys.some(k=>!map[k]))throw Error('incomplete')
   const text=await unpack(keys.map(k=>map[k]).join('')),remote=decode(text)
   if(!has(remote)||localStorage[key]!==original)throw Error('invalid')
-  const compare=local?(score(remote)-score(local)||Number(remote.journal?.xp||0)-Number(local.journal?.xp||0)||Number(remote.savedAt||0)-Number(local.savedAt||0)):1
+  const compare=local?(score(remote)-score(local)||(remote.land60?.built||0)-(local.land60?.built||0)||Number(remote.journal?.xp||0)-Number(local.journal?.xp||0)||Number(remote.savedAt||0)-Number(local.savedAt||0)):1
   if(!has(local)||compare>0){
    if(original)localStorage[key+'_beforeRestore']=original
    localStorage[key]=text
