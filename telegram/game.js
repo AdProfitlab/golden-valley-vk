@@ -4722,7 +4722,10 @@ function sync232(){
  more232.onclick=e=>{if(e.target.closest("button"))menu232(false)};
  Xs.before(more232,off232)
  }
- let active=driving232();document.body.classList.toggle("drive232",active);
+ let active=driving232();
+ Qe.a.visible=!active;
+ if(!Mt)Qe.a.position.set(p.x,p.z>413&&p.z<640?10:0,p.z);
+ document.body.classList.toggle("drive232",active);
  let bar=j("travel130"),nodes=bar?[Xs,bar]:[Xs];
  if(active)more232.append(...nodes);else more232.after(...nodes);
  menu232(false)
